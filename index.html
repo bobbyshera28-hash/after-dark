@@ -1,0 +1,3158 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080608" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>AFTER DARK — 18+ Truth or Dare</title>
+
+  <!-- Fonts: Luxury Editorial Serif + Modern Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#080608',
+            burgundy: '#250B16',
+            wine: '#64172F',
+            crimson: '#A51F43',
+            rosegold: '#D6A0A8',
+            softwhite: '#F5EDEF',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- GSAP Animation Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+
+  <!-- PeerJS (WebRTC P2P for Room Code multiplayer — no backend needed) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg-obsidian: #080608;
+      --bg-burgundy: #250B16;
+      --accent-wine: #64172F;
+      --accent-crimson: #A51F43;
+      --accent-rosegold: #D6A0A8;
+      --ink-soft: #F5EDEF;
+      --glass-bg: rgba(20, 9, 14, 0.62);
+      --glass-bg-strong: rgba(16, 7, 11, 0.84);
+      --border-hairline: rgba(214, 160, 168, 0.16);
+      --border-hover: rgba(214, 160, 168, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-obsidian);
+      color: var(--ink-soft);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    ::selection {
+      background: rgba(165, 31, 67, 0.45);
+      color: #F5EDEF;
+    }
+
+    /* Atmospheric Background Layers */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 58% at 50% 6%, rgba(165, 31, 67, 0.30) 0%, rgba(100, 23, 47, 0.24) 34%, rgba(37, 11, 22, 0.16) 56%, rgba(8, 6, 8, 0) 80%),
+        radial-gradient(ellipse 55% 48% at 8% 88%, rgba(128, 22, 54, 0.30) 0%, rgba(8, 6, 8, 0) 70%),
+        radial-gradient(ellipse 52% 48% at 92% 78%, rgba(214, 160, 168, 0.14) 0%, rgba(100, 23, 47, 0.18) 38%, rgba(8, 6, 8, 0) 72%),
+        radial-gradient(circle at 50% 50%, rgba(100, 23, 47, 0.10) 0%, rgba(8, 6, 8, 0) 65%),
+        linear-gradient(180deg, #090508 0%, #15070E 48%, #070407 100%);
+    }
+
+    /* Interactive velvet candlelight cursor glow */
+    #cursor-glow {
+      position: fixed;
+      width: 440px;
+      height: 440px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 1;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(214, 160, 168, 0.11) 0%, rgba(165, 31, 67, 0.08) 35%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      mix-blend-mode: screen;
+      will-change: left, top;
+    }
+
+    /* Luxury metallic rose-gold display title */
+    .title-silk {
+      background: linear-gradient(180deg, #FFF9FA 0%, #F5EDEF 42%, #D6A0A8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 6px 28px rgba(165, 31, 67, 0.32));
+    }
+
+    /* Subtle velvet sheen sweep for Truth/Dare cards */
+    .fate-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 22% 18%, rgba(214, 160, 168, 0.16) 0%, transparent 55%);
+      opacity: 0.45;
+      transition: opacity 0.45s ease;
+      pointer-events: none;
+    }
+    .fate-card:hover::after {
+      opacity: 1;
+    }
+
+    /* Ornamental corner brackets for the revealed prompt card */
+    .velvet-frame-corner {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-color: rgba(214, 160, 168, 0.32);
+      pointer-events: none;
+    }
+    .velvet-frame-tl { top: 18px; left: 18px; border-top: 1px solid; border-left: 1px solid; border-top-left-radius: 6px; }
+    .velvet-frame-tr { top: 18px; right: 18px; border-top: 1px solid; border-right: 1px solid; border-top-right-radius: 6px; }
+    .velvet-frame-bl { bottom: 18px; left: 18px; border-bottom: 1px solid; border-left: 1px solid; border-bottom-left-radius: 6px; }
+    .velvet-frame-br { bottom: 18px; right: 18px; border-bottom: 1px solid; border-right: 1px solid; border-bottom-right-radius: 6px; }
+
+    /* Romantic breathing ring around active player avatar */
+    @keyframes romanticHalo {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(214, 160, 168, 0.32), 0 0 24px rgba(165, 31, 67, 0.35); }
+      50% { box-shadow: 0 0 0 10px rgba(214, 160, 168, 0), 0 0 36px rgba(165, 31, 67, 0.52); }
+    }
+    #spotlight-avatar {
+      animation: romanticHalo 3.6s ease-in-out infinite;
+    }
+
+    /* Decorative flourish divider */
+    .divider-flourish {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .divider-flourish::before,
+    .divider-flourish::after {
+      content: '';
+      height: 1px;
+      flex: 1;
+      max-width: 110px;
+      background: linear-gradient(90deg, transparent, rgba(214, 160, 168, 0.42));
+    }
+    .divider-flourish::after {
+      background: linear-gradient(90deg, rgba(214, 160, 168, 0.42), transparent);
+    }
+    .divider-flourish span {
+      width: 5px;
+      height: 5px;
+      transform: rotate(45deg);
+      background: rgba(214, 160, 168, 0.72);
+      box-shadow: 0 0 10px rgba(214, 160, 168, 0.5);
+    }
+
+    .candle-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(95px);
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform, opacity;
+    }
+
+    .candle-orb-1 {
+      width: 520px;
+      height: 520px;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: radial-gradient(circle, rgba(165, 31, 67, 0.26) 0%, rgba(100, 23, 47, 0.08) 55%, transparent 75%);
+      animation: breatheGlow 10s ease-in-out infinite alternate;
+    }
+
+    .candle-orb-2 {
+      width: 420px;
+      height: 420px;
+      bottom: -80px;
+      left: -60px;
+      background: radial-gradient(circle, rgba(100, 23, 47, 0.28) 0%, transparent 70%);
+      animation: driftOrb 16s ease-in-out infinite alternate;
+    }
+
+    .candle-orb-3 {
+      width: 360px;
+      height: 360px;
+      top: 40%;
+      right: -90px;
+      background: radial-gradient(circle, rgba(214, 160, 168, 0.09) 0%, rgba(100, 23, 47, 0.14) 45%, transparent 75%);
+      animation: driftOrbReverse 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes breatheGlow {
+      0% { opacity: 0.65; transform: translateX(-50%) scale(0.95); }
+      100% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+    }
+
+    @keyframes driftOrb {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.55; }
+      100% { transform: translate(55px, -35px) scale(1.12); opacity: 0.85; }
+    }
+
+    @keyframes driftOrbReverse {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+      100% { transform: translate(-45px, 40px) scale(1.1); opacity: 0.8; }
+    }
+
+    /* Film Grain Texture */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+    }
+
+    #particles-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Glassmorphism Surfaces */
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(46, 12, 26, 0.58) 0%, rgba(18, 7, 13, 0.76) 55%, rgba(11, 6, 9, 0.84) 100%);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid rgba(214, 160, 168, 0.2);
+      box-shadow:
+        0 30px 72px rgba(0, 0, 0, 0.62),
+        0 0 42px rgba(100, 23, 47, 0.14),
+        inset 0 1px 0 rgba(255, 244, 246, 0.11);
+    }
+
+    .glass-card-subtle {
+      background: rgba(18, 8, 12, 0.56);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(214, 160, 168, 0.13);
+      transition: border-color 0.35s ease, background-color 0.35s ease, transform 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .glass-card-subtle:hover {
+      border-color: rgba(214, 160, 168, 0.32);
+      background: rgba(30, 11, 19, 0.68);
+    }
+
+    /* Luxury Buttons */
+    .btn-crimson {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #64172F 0%, #A51F43 100%);
+      color: #F5EDEF;
+      border: 1px solid rgba(214, 160, 168, 0.32);
+      box-shadow: 0 10px 30px rgba(100, 23, 47, 0.45), inset 0 1px 0 rgba(245, 237, 239, 0.18);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .btn-crimson::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 20%, rgba(245, 237, 239, 0.18) 50%, transparent 80%);
+      transform: translateX(-110%);
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn-crimson:hover {
+      transform: translateY(-2px);
+      border-color: rgba(214, 160, 168, 0.58);
+      box-shadow: 0 14px 38px rgba(165, 31, 67, 0.42), inset 0 1px 0 rgba(245, 237, 239, 0.28);
+    }
+
+    .btn-crimson:hover::before {
+      transform: translateX(110%);
+    }
+
+    .btn-crimson:active {
+      transform: translateY(0);
+    }
+
+    .btn-ghost-lux {
+      background: rgba(20, 9, 14, 0.45);
+      color: rgba(245, 237, 239, 0.84);
+      border: 1px solid rgba(214, 160, 168, 0.22);
+      transition: all 0.28s ease;
+    }
+
+    .btn-ghost-lux:hover {
+      background: rgba(100, 23, 47, 0.25);
+      color: #F5EDEF;
+      border-color: rgba(214, 160, 168, 0.48);
+    }
+
+    /* Choice Cards */
+    .fate-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 1.5rem;
+      border: 1px solid rgba(214, 160, 168, 0.2);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.4s ease;
+      cursor: pointer;
+    }
+
+    .fate-card-truth {
+      background: linear-gradient(158deg, rgba(52, 13, 30, 0.86) 0%, rgba(20, 7, 14, 0.94) 100%);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(214, 160, 168, 0.16);
+    }
+
+    .fate-card-dare {
+      background: linear-gradient(158deg, rgba(132, 24, 57, 0.82) 0%, rgba(44, 10, 22, 0.94) 100%);
+      box-shadow: 0 18px 46px rgba(100, 23, 47, 0.3), inset 0 1px 0 rgba(255, 232, 236, 0.2);
+    }
+
+    .fate-card:hover {
+      transform: translateY(-7px) scale(1.012);
+      border-color: rgba(214, 160, 168, 0.62);
+      box-shadow: 0 30px 64px rgba(0, 0, 0, 0.68), 0 0 46px rgba(165, 31, 67, 0.28);
+    }
+
+    .fate-card:focus-visible {
+      outline: 2px solid #D6A0A8;
+      outline-offset: 4px;
+    }
+
+    /* Mode Selector Cards */
+    .mode-card {
+      position: relative;
+      border: 1px solid rgba(214, 160, 168, 0.15);
+      background: rgba(16, 7, 11, 0.56);
+      transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .mode-card:hover {
+      border-color: rgba(214, 160, 168, 0.36);
+      background: rgba(37, 11, 22, 0.52);
+    }
+
+    .mode-card.active {
+      border-color: rgba(214, 160, 168, 0.68);
+      background: linear-gradient(155deg, rgba(100, 23, 47, 0.48) 0%, rgba(37, 11, 22, 0.72) 100%);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 24px rgba(165, 31, 67, 0.16), inset 0 1px 0 rgba(245, 237, 239, 0.12);
+    }
+
+    /* Hairline Dividers */
+    .divider-rosegold {
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(214, 160, 168, 0.36) 50%, transparent 100%);
+    }
+
+    /* Screen visibility */
+    .screen {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-top: max(env(safe-area-inset-top), 0px);
+      padding-bottom: max(env(safe-area-inset-bottom), 0px);
+      display: none;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Native-feel mobile polish */
+    button, a {
+      touch-action: manipulation;
+    }
+
+    @media (hover: none) {
+      .fate-card:hover {
+        transform: none;
+      }
+      .fate-card:active {
+        transform: scale(0.98);
+      }
+      .btn-crimson:hover {
+        transform: none;
+      }
+      .btn-crimson:active {
+        transform: scale(0.98);
+      }
+    }
+
+    @media (max-width: 639px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+      .velvet-frame-corner {
+        width: 14px;
+        height: 14px;
+      }
+      .velvet-frame-tl { top: 12px; left: 12px; }
+      .velvet-frame-tr { top: 12px; right: 12px; }
+      .velvet-frame-bl { bottom: 12px; left: 12px; }
+      .velvet-frame-br { bottom: 12px; right: 12px; }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(8, 6, 8, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(214, 160, 168, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(214, 160, 168, 0.48);
+    }
+
+    /* Player Turn Active Ring */
+    .player-pill.is-active {
+      border-color: rgba(214, 160, 168, 0.72);
+      background: linear-gradient(135deg, rgba(100, 23, 47, 0.58) 0%, rgba(37, 11, 22, 0.8) 100%);
+      box-shadow: 0 0 20px rgba(165, 31, 67, 0.28);
+    }
+
+    /* Slow candlelight rose pulse */
+    .rose-halo {
+      animation: rosePulse 7s ease-in-out infinite alternate;
+    }
+
+    @keyframes rosePulse {
+      0% { opacity: 0.55; transform: scale(0.97); }
+      100% { opacity: 0.9; transform: scale(1.03); }
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 2, 4, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    /* 3D Perspective for revealed card */
+    .card-stage {
+      perspective: 1400px;
+    }
+
+    .prompt-reveal-card {
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+    }
+
+    /* Focus styles for accessibility */
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid #D6A0A8;
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .candle-orb, .rose-halo {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Atmospheric Layers -->
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="candle-orb candle-orb-1" aria-hidden="true"></div>
+  <div class="candle-orb candle-orb-2" aria-hidden="true"></div>
+  <div class="candle-orb candle-orb-3" aria-hidden="true"></div>
+  <div id="cursor-glow" aria-hidden="true"></div>
+  <canvas id="particles-canvas" aria-hidden="true"></canvas>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-300">
+    <div class="glass-panel px-5 py-2.5 rounded-full text-xs sm:text-sm tracking-wide text-softwhite border border-rosegold/30 flex items-center gap-2 shadow-2xl">
+      <i data-lucide="sparkles" class="w-4 h-4 text-rosegold"></i>
+      <span id="toast-text">Notification</span>
+    </div>
+  </div>
+
+  <!-- Global Floating Audio Toggle (subtle, top-right on Age & Landing) -->
+  <div id="global-ambient-ctrl" class="fixed top-5 right-5 z-30 flex items-center gap-2">
+    <button id="btn-sound-global" type="button" aria-label="Toggle ambient sound"
+      class="glass-card-subtle h-10 w-10 rounded-full flex items-center justify-center text-rosegold/80 hover:text-softwhite"
+      title="Ambient sound">
+      <i data-lucide="volume-x" class="w-4 h-4"></i>
+    </button>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 1: AGE VERIFICATION
+       ========================================================= -->
+  <section id="screen-age" class="screen flex-col items-center justify-center px-5 py-12">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-8 sm:p-12 text-center relative overflow-hidden">
+      <!-- Subtle top rim light -->
+      <div class="absolute top-0 inset-x-12 h-px bg-gradient-to-r from-transparent via-rosegold/55 to-transparent"></div>
+
+      <div class="mx-auto mb-6 w-14 h-14 rounded-full border border-rosegold/30 bg-burgundy/60 flex items-center justify-center shadow-lg">
+        <i data-lucide="flame" class="w-6 h-6 text-rosegold"></i>
+      </div>
+
+      <h1 class="font-serif text-4xl sm:text-5xl font-light tracking-[0.2em] title-silk">
+        AFTER DARK
+      </h1>
+      <p class="mt-2.5 text-xs tracking-[0.28em] text-rosegold/90 font-medium">
+        18+ EXPERIENCE
+      </p>
+
+      <div class="divider-flourish my-7 mx-auto w-44" aria-hidden="true"><span></span></div>
+
+      <p class="font-serif italic text-xl sm:text-2xl text-softwhite/95 leading-relaxed">
+        Ye experience sirf 18 saal ya usse upar ke adults ke liye hai.
+      </p>
+
+      <p class="mt-4 text-xs sm:text-sm text-rosegold/75 leading-relaxed max-w-md mx-auto">
+        Khelna poori tarah aapki marzi hai. Har sawaal aur dare optional hai — koi bhi kabhi bhi bina kisi pressure ke skip ya redraw kar sakta hai.
+      </p>
+
+      <div class="mt-9 flex flex-col sm:flex-row gap-3.5 justify-center">
+        <button id="btn-age-confirm" type="button"
+          class="btn-crimson px-8 py-3.5 rounded-full text-xs sm:text-sm font-medium tracking-[0.14em] uppercase flex items-center justify-center gap-2">
+          <span>Haan, Main 18+ Hoon</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-age-exit" type="button"
+          class="btn-ghost-lux px-8 py-3.5 rounded-full text-xs sm:text-sm font-medium tracking-[0.14em] uppercase">
+          Exit
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXIT LOCK SCREEN (if user clicks EXIT) -->
+  <section id="screen-exit" class="screen flex-col items-center justify-center px-5 py-12">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-10 text-center">
+      <div class="mx-auto mb-5 w-12 h-12 rounded-full border border-rosegold/20 bg-burgundy/40 flex items-center justify-center">
+        <i data-lucide="moon" class="w-5 h-5 text-rosegold/80"></i>
+      </div>
+      <h2 class="font-serif text-3xl text-softwhite font-light">Phir Kabhi Sahi</h2>
+      <p class="mt-3 text-sm text-rosegold/75 leading-relaxed">
+        AFTER DARK sirf 18+ consenting adults ke liye hai. Jab sahi waqt ho, zaroor wapas aana.
+      </p>
+      <button id="btn-exit-return" type="button"
+        class="btn-ghost-lux mt-8 px-7 py-3 rounded-full text-xs tracking-[0.16em] uppercase">
+        Wapas Jao
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCREEN 2: CINEMATIC LANDING PAGE
+       ========================================================= -->
+  <section id="screen-landing" class="screen flex-col items-center justify-center px-6 py-16 relative">
+    <div class="w-full max-w-4xl mx-auto text-center flex flex-col items-center">
+      <!-- Bespoke Candlelight & Minimalist Rose Centerpiece -->
+      <div class="relative w-40 h-40 sm:w-48 sm:h-48 mb-6 flex items-center justify-center rose-halo" aria-hidden="true">
+        <div class="absolute inset-0 rounded-full bg-gradient-to-t from-wine/40 via-crimson/20 to-transparent blur-2xl"></div>
+        <svg viewBox="0 0 200 200" class="w-full h-full relative z-10 drop-shadow-[0_12px_28px_rgba(165,31,67,0.35)]">
+          <defs>
+            <radialGradient id="petalGlow" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#D6A0A8" stop-opacity="0.9" />
+              <stop offset="45%" stop-color="#A51F43" stop-opacity="0.72" />
+              <stop offset="100%" stop-color="#250B16" stop-opacity="0.15" />
+            </radialGradient>
+            <linearGradient id="stemGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#D6A0A8" stop-opacity="0.65" />
+              <stop offset="100%" stop-color="#64172F" stop-opacity="0.2" />
+            </linearGradient>
+          </defs>
+          <!-- Outer halo rings -->
+          <circle cx="100" cy="92" r="76" fill="none" stroke="#D6A0A8" stroke-opacity="0.16" stroke-width="0.8" />
+          <circle cx="100" cy="92" r="62" fill="none" stroke="#D6A0A8" stroke-opacity="0.1" stroke-width="0.6" stroke-dasharray="2 6" />
+          <!-- Stylized minimalist rose petals -->
+          <path d="M100 50 C118 52, 134 68, 130 90 C126 112, 108 124, 100 126 C92 124, 74 112, 70 90 C66 68, 82 52, 100 50 Z"
+                fill="url(#petalGlow)" stroke="#D6A0A8" stroke-opacity="0.45" stroke-width="0.8" />
+          <path d="M100 62 C114 66, 122 80, 116 96 C110 112, 92 114, 84 98 C78 84, 86 66, 100 62 Z"
+                fill="#64172F" fill-opacity="0.55" stroke="#D6A0A8" stroke-opacity="0.55" stroke-width="0.8" />
+          <path d="M100 72 C109 75, 113 85, 107 95 C101 104, 91 102, 90 91 C89 81, 93 74, 100 72 Z"
+                fill="#250B16" fill-opacity="0.7" stroke="#D6A0A8" stroke-opacity="0.7" stroke-width="0.8" />
+          <path d="M100 81 C104 83, 105 89, 101 92 C97 95, 94 90, 96 86 C97 83, 98 81, 100 81 Z"
+                fill="#F5EDEF" fill-opacity="0.6" />
+          <!-- Delicate stem -->
+          <path d="M100 126 C100 144, 98 160, 100 176" fill="none" stroke="url(#stemGrad)" stroke-width="1.2" stroke-linecap="round" />
+          <path d="M100 148 C112 142, 120 144, 124 150 C116 154, 108 153, 100 148 Z"
+                fill="#64172F" fill-opacity="0.45" stroke="#D6A0A8" stroke-opacity="0.35" stroke-width="0.7" />
+          <path d="M100 156 C88 150, 80 152, 76 158 C84 162, 92 161, 100 156 Z"
+                fill="#64172F" fill-opacity="0.45" stroke="#D6A0A8" stroke-opacity="0.35" stroke-width="0.7" />
+          <!-- Subtle candlelight spark -->
+          <circle cx="100" cy="36" r="2" fill="#F5EDEF" fill-opacity="0.85" />
+          <circle cx="100" cy="36" r="7" fill="#D6A0A8" fill-opacity="0.16" />
+        </svg>
+      </div>
+
+      <!-- Romantic whisper eyebrow -->
+      <p class="text-[11px] tracking-[0.34em] uppercase text-rosegold/75 mb-3 font-light">
+        Midnight Edition &nbsp;•&nbsp; Sirf Tum Dono
+      </p>
+
+      <!-- Title -->
+      <h1 id="landing-title" class="font-serif text-5xl sm:text-7xl md:text-8xl font-light tracking-[0.22em] title-silk leading-none pl-[0.22em]">
+        AFTER DARK
+      </h1>
+
+      <p id="landing-tagline" class="mt-5 font-serif italic text-2xl sm:text-4xl text-rosegold font-light tracking-wide drop-shadow-[0_4px_18px_rgba(165,31,67,0.35)]">
+        “Koi Raaz Nahi. Koi Hadd Nahi.”
+      </p>
+
+      <div id="landing-divider" class="divider-flourish my-7 w-52" aria-hidden="true"><span></span></div>
+
+      <p id="landing-sub" class="text-sm sm:text-base text-softwhite/72 font-light tracking-wide max-w-md leading-relaxed">
+        Kuch sawaal aadhi raat ke baad hi poochhne mein maza aata hai.
+      </p>
+
+      <div id="landing-actions" class="mt-11 flex flex-col sm:flex-row items-center gap-4">
+        <button id="btn-enter-night" type="button"
+          class="btn-crimson px-11 py-4 rounded-full text-xs sm:text-sm font-medium tracking-[0.2em] uppercase flex items-center gap-3">
+          <span>Raat Shuru Karein</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Subtle bottom links -->
+      <div class="mt-14 flex items-center gap-6 text-xs text-rosegold/60">
+        <button id="btn-open-rules-landing" type="button" class="hover:text-softwhite transition-colors flex items-center gap-1.5">
+          <i data-lucide="info" class="w-3.5 h-3.5"></i>
+          <span>Kaise khele</span>
+        </button>
+        <span class="w-1 h-1 rounded-full bg-rosegold/30"></span>
+        <button id="btn-reset-age" type="button" class="hover:text-softwhite transition-colors">
+          18+ gate reset karein
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCREEN 3: PLAYER & MODE SETUP
+       ========================================================= -->
+  <section id="screen-setup" class="screen flex-col items-center px-5 py-10 sm:py-14">
+    <div class="w-full max-w-5xl mx-auto">
+      <!-- Header -->
+      <header class="flex items-center justify-between mb-7 gap-3">
+        <button id="btn-setup-back" type="button" class="btn-ghost-lux px-4 py-2 rounded-full text-xs tracking-wider flex items-center gap-2">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Back</span>
+        </button>
+        <div class="text-center">
+          <span class="font-serif text-2xl sm:text-3xl tracking-[0.2em] text-softwhite font-light">AFTER DARK</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-open-custom-setup" type="button" class="btn-ghost-lux px-4 py-2 rounded-full text-xs tracking-wider flex items-center gap-2">
+            <i data-lucide="pen-line" class="w-3.5 h-3.5 text-rosegold"></i>
+            <span class="hidden sm:inline">Apne Prompts</span>
+          </button>
+          <button id="btn-sound-setup" type="button" aria-label="Toggle ambient sound"
+            class="glass-card-subtle h-9 w-9 rounded-full flex items-center justify-center text-rosegold/80 hover:text-softwhite shrink-0"
+            title="Ambient sound">
+            <i data-lucide="volume-x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Connection Mode Card: Play Together (Room Code) or Same Device -->
+      <div class="glass-panel rounded-3xl p-5 sm:p-6 mb-7">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <div class="w-10 h-10 rounded-2xl border border-rosegold/30 bg-burgundy/60 flex items-center justify-center shrink-0">
+              <i data-lucide="radio" class="w-4 h-4 text-rosegold"></i>
+            </div>
+            <div>
+              <h3 class="font-serif text-2xl text-softwhite font-light leading-tight">Saath Mein Khelo</h3>
+              <p id="room-status-text" class="text-xs text-rosegold/70 mt-0.5">
+                Same phone pe khel sakte ho, ya Room Code share karke alag-alag phones se connect ho jao.
+              </p>
+            </div>
+          </div>
+
+          <div id="room-actions-idle" class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 shrink-0 w-full md:w-auto">
+            <button id="btn-create-room" type="button"
+              class="btn-crimson px-5 py-3 sm:py-2.5 rounded-full text-[11px] font-medium tracking-[0.14em] uppercase flex items-center justify-center gap-2">
+              <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+              <span>Room Code Banao</span>
+            </button>
+            <div class="flex items-center gap-1.5 bg-obsidian/70 border border-rosegold/25 rounded-full pl-4 pr-1.5 py-1 justify-between">
+              <input id="input-join-code" type="text" maxlength="7" inputmode="text" autocapitalize="characters" autocomplete="off" placeholder="AD-1234"
+                class="flex-1 sm:w-24 bg-transparent border-0 text-sm text-softwhite uppercase tracking-widest placeholder:text-rosegold/35 focus:outline-none focus:ring-0" />
+              <button id="btn-join-room" type="button"
+                class="btn-ghost-lux px-4 py-2 sm:py-1.5 rounded-full text-[11px] tracking-wider uppercase shrink-0">
+                Join
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Room Bar (shown when Hosting or Joined) -->
+          <div id="room-actions-active" class="hidden flex-wrap items-center gap-2.5 shrink-0">
+            <div class="flex items-center gap-2 px-4 py-2 rounded-full border border-rosegold/40 bg-burgundy/65">
+              <span id="room-live-dot" class="w-2 h-2 rounded-full bg-rosegold animate-pulse"></span>
+              <span class="text-[11px] text-rosegold/80 uppercase tracking-wider">Code</span>
+              <span id="room-code-display" class="text-sm font-semibold tracking-[0.18em] text-softwhite">AD-0000</span>
+            </div>
+            <button id="btn-copy-code" type="button"
+              class="btn-ghost-lux px-3.5 py-2 rounded-full text-[11px] tracking-wider uppercase flex items-center gap-1.5"
+              title="Code copy karo">
+              <i data-lucide="copy" class="w-3.5 h-3.5 text-rosegold"></i>
+              <span>Copy</span>
+            </button>
+            <button id="btn-copy-link" type="button"
+              class="btn-ghost-lux px-3.5 py-2 rounded-full text-[11px] tracking-wider uppercase flex items-center gap-1.5"
+              title="Invite link copy karo">
+              <i data-lucide="link" class="w-3.5 h-3.5 text-rosegold"></i>
+              <span class="hidden sm:inline">Link</span>
+            </button>
+            <button id="btn-leave-room" type="button"
+              class="text-xs text-rosegold/65 hover:text-softwhite px-2.5 py-2 transition-colors"
+              title="Room chhodo">
+              Leave
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Left Column: Players -->
+        <div class="lg:col-span-6 glass-panel rounded-3xl p-6 sm:p-8">
+          <div class="flex items-end justify-between mb-6">
+            <div>
+              <h2 class="font-serif text-3xl text-softwhite font-light">Dono Players</h2>
+              <p class="text-xs text-rosegold/70 mt-1">Apne dono ke naam likho aur apna emblem chuno.</p>
+            </div>
+            <span id="player-count-label" class="text-xs text-rosegold/80 font-medium px-3 py-1 rounded-full border border-rosegold/20 bg-burgundy/50">
+              2 Players
+            </span>
+          </div>
+
+          <div id="players-list" class="space-y-3">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="mt-5 flex">
+            <button id="btn-shuffle-players" type="button"
+              class="btn-ghost-lux w-full py-3 rounded-2xl text-xs font-medium tracking-wider uppercase flex items-center justify-center gap-2"
+              title="Dono players ka order shuffle karo">
+              <i data-lucide="shuffle" class="w-4 h-4 text-rosegold"></i>
+              <span>Order Shuffle Karo</span>
+            </button>
+          </div>
+
+          <div class="divider-rosegold my-6"></div>
+
+          <label class="flex items-center justify-between gap-4 cursor-pointer select-none">
+            <div>
+              <span class="text-sm text-softwhite/90 font-medium block">Random starting player</span>
+              <span class="text-xs text-rosegold/65">Game shuru hote hi kisi ek ki surprise turn aaye.</span>
+            </div>
+            <input id="toggle-random-start" type="checkbox" checked class="sr-only peer" />
+            <div class="w-11 h-6 bg-obsidian/80 border border-rosegold/30 rounded-full relative transition-colors peer-checked:bg-wine peer-checked:border-rosegold/70 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-rosegold after:transition-transform peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+
+        <!-- Right Column: Game Modes -->
+        <div class="lg:col-span-6 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col">
+          <div class="flex items-end justify-between mb-6 gap-3">
+            <div>
+              <h2 class="font-serif text-3xl text-softwhite font-light">Mood Set Karo</h2>
+              <p class="text-xs text-rosegold/70 mt-1">Ek, do, ya saare moods mix karo — kabhi bhi change kar sakte ho.</p>
+            </div>
+            <button id="btn-toggle-all-modes" type="button"
+              class="btn-ghost-lux shrink-0 px-3.5 py-1.5 rounded-full text-[11px] tracking-wider uppercase">
+              Saare Select Karo
+            </button>
+          </div>
+
+          <div id="modes-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="mt-8 pt-6 border-t border-rosegold/15 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-center sm:text-left">
+              <span id="setup-selected-summary" class="font-serif italic text-lg text-rosegold block">Romantic chuna gaya</span>
+              <span id="setup-deck-count" class="text-xs text-softwhite/55">32 cards ready hain</span>
+            </div>
+            <button id="btn-start-game" type="button"
+              class="btn-crimson w-full sm:w-auto px-9 py-4 rounded-full text-xs sm:text-sm font-medium tracking-[0.18em] uppercase flex items-center justify-center gap-2.5">
+              <span>Game Shuru Karo</span>
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCREEN 4: MAIN GAME ARENA
+       ========================================================= -->
+  <section id="screen-game" class="screen flex-col px-4 sm:px-6 py-5 sm:py-7">
+    <div class="w-full max-w-5xl mx-auto flex-1 flex flex-col">
+      <!-- Top Game Bar -->
+      <header class="flex items-center justify-between gap-3 mb-5 sm:mb-7">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btn-game-mode-switch" type="button"
+            class="glass-card-subtle px-4 py-2 rounded-full flex items-center gap-2 text-xs text-softwhite hover:border-rosegold/50 shrink-0"
+            title="Switch game mode">
+            <i id="active-mode-icon" data-lucide="heart" class="w-3.5 h-3.5 text-rosegold"></i>
+            <span id="active-mode-name" class="font-medium tracking-wide">Romantic</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 text-rosegold/70"></i>
+          </button>
+          <span id="round-counter" class="text-xs text-rosegold/70 hidden sm:inline whitespace-nowrap">
+            Round 1
+          </span>
+          <span id="game-room-badge" class="hidden text-[11px] px-2.5 py-1 rounded-full border border-rosegold/30 bg-burgundy/60 text-rosegold tracking-wider items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="game-room-code">AD-0000</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-open-history" type="button"
+            class="glass-card-subtle h-10 w-10 rounded-full flex items-center justify-center text-rosegold/80 hover:text-softwhite"
+            title="History & Favorites" aria-label="History and favorites">
+            <i data-lucide="book-heart" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-open-custom-game" type="button"
+            class="glass-card-subtle h-10 w-10 rounded-full flex items-center justify-center text-rosegold/80 hover:text-softwhite"
+            title="Add custom prompt" aria-label="Add custom prompt">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-sound-game" type="button"
+            class="glass-card-subtle h-10 w-10 rounded-full flex items-center justify-center text-rosegold/80 hover:text-softwhite"
+            title="Toggle ambient sound" aria-label="Toggle ambient sound">
+            <i data-lucide="volume-x" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-end-night" type="button"
+            class="btn-ghost-lux px-4 py-2 rounded-full text-xs tracking-wider uppercase">
+            Khatam Karo
+          </button>
+        </div>
+      </header>
+
+      <!-- Active Players Turn Strip -->
+      <div id="turn-strip" class="flex items-center gap-2.5 overflow-x-auto pb-2 mb-6 sm:mb-8 no-scrollbar">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Center Arena Stage -->
+      <main class="flex-1 flex flex-col items-center justify-center w-full max-w-3xl mx-auto pb-8">
+        <!-- Active Player Spotlight -->
+        <div id="turn-spotlight" class="text-center mb-8 sm:mb-10">
+          <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-rosegold/25 bg-burgundy/55 mb-4">
+            <span class="w-1.5 h-1.5 rounded-full bg-rosegold animate-pulse"></span>
+            <span class="text-[11px] tracking-[0.22em] text-rosegold uppercase">Ab Tumhari Baari</span>
+          </div>
+          <div class="flex items-center justify-center gap-4">
+            <div id="spotlight-avatar" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-rosegold/45 bg-gradient-to-br from-wine/70 to-obsidian flex items-center justify-center shadow-lg">
+              <i data-lucide="flame" class="w-6 h-6 text-rosegold"></i>
+            </div>
+            <h2 id="spotlight-name" class="font-serif text-4xl sm:text-6xl font-light text-softwhite tracking-wide">
+              Player 1
+            </h2>
+          </div>
+          <p id="spotlight-subtitle" class="mt-2.5 text-xs sm:text-sm text-rosegold/70">
+            Raaz kholna hai ya challenge lena hai?
+          </p>
+        </div>
+
+        <!-- Stage A: Choice Cards (Truth / Dare) -->
+        <div id="stage-choice" class="w-full">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
+            <!-- Truth Card -->
+            <button id="btn-choose-truth" type="button" class="fate-card fate-card-truth p-8 sm:p-11 text-left group flex flex-col justify-between min-h-[240px] sm:min-h-[280px]">
+              <div class="flex items-start justify-between">
+                <div class="w-12 h-12 rounded-2xl border border-rosegold/25 bg-obsidian/50 flex items-center justify-center group-hover:border-rosegold/55 transition-colors">
+                  <i data-lucide="eye" class="w-5 h-5 text-rosegold"></i>
+                </div>
+                <span class="text-[11px] tracking-[0.2em] text-rosegold/60 uppercase">Key: T</span>
+              </div>
+              <div class="mt-8">
+                <h3 class="font-serif text-4xl sm:text-5xl font-light text-softwhite tracking-wide">Truth</h3>
+                <p class="mt-2 text-xs sm:text-sm text-rosegold/75 leading-relaxed">
+                  Koi sach, koi secret, ya dil ki chhupi hui baat.
+                </p>
+              </div>
+            </button>
+
+            <!-- Dare Card -->
+            <button id="btn-choose-dare" type="button" class="fate-card fate-card-dare p-8 sm:p-11 text-left group flex flex-col justify-between min-h-[240px] sm:min-h-[280px]">
+              <div class="flex items-start justify-between">
+                <div class="w-12 h-12 rounded-2xl border border-rosegold/30 bg-obsidian/40 flex items-center justify-center group-hover:border-rosegold/65 transition-colors">
+                  <i data-lucide="flame" class="w-5 h-5 text-rosegold"></i>
+                </div>
+                <span class="text-[11px] tracking-[0.2em] text-rosegold/65 uppercase">Key: D</span>
+              </div>
+              <div class="mt-8">
+                <h3 class="font-serif text-4xl sm:text-5xl font-light text-softwhite tracking-wide">Dare</h3>
+                <p class="mt-2 text-xs sm:text-sm text-softwhite/80 leading-relaxed">
+                  Moment ko jeelo aur bold challenge accept karo.
+                </p>
+              </div>
+            </button>
+          </div>
+
+          <div class="mt-7 flex flex-wrap items-center justify-center gap-4">
+            <button id="btn-choose-random" type="button"
+              class="btn-ghost-lux px-6 py-2.5 rounded-full text-xs tracking-[0.16em] uppercase flex items-center gap-2">
+              <i data-lucide="dices" class="w-4 h-4 text-rosegold"></i>
+              <span>Surprise Me</span>
+            </button>
+            <button id="btn-spin-player" type="button"
+              class="text-xs text-rosegold/70 hover:text-softwhite transition-colors flex items-center gap-1.5 px-3 py-2">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+              <span>Random player chuno</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Stage B: Revealed Prompt Card -->
+        <div id="stage-card" class="w-full hidden card-stage">
+          <div id="revealed-card" class="prompt-reveal-card glass-panel rounded-[2rem] p-8 sm:p-12 relative overflow-hidden">
+            <!-- Ornamental velvet invitation corners -->
+            <span class="velvet-frame-corner velvet-frame-tl" aria-hidden="true"></span>
+            <span class="velvet-frame-corner velvet-frame-tr" aria-hidden="true"></span>
+            <span class="velvet-frame-corner velvet-frame-bl" aria-hidden="true"></span>
+            <span class="velvet-frame-corner velvet-frame-br" aria-hidden="true"></span>
+            <!-- Top decorative line -->
+            <div class="absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-rosegold/70 to-transparent"></div>
+
+            <!-- Card Metadata -->
+            <div class="flex items-center justify-between gap-3 mb-7">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span id="card-type-badge" class="px-3.5 py-1 rounded-full text-[11px] font-medium tracking-[0.2em] uppercase border border-rosegold/35 bg-wine/50 text-softwhite">
+                  Truth
+                </span>
+                <span id="card-mode-badge" class="text-xs text-rosegold/75">
+                  Romantic
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button id="btn-toggle-timer" type="button"
+                  class="h-9 px-3 rounded-full border border-rosegold/20 bg-obsidian/45 text-rosegold/80 hover:text-softwhite hover:border-rosegold/50 text-xs flex items-center gap-1.5 transition-colors"
+                  title="Start 45s countdown timer">
+                  <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                  <span id="timer-label">45s</span>
+                </button>
+                <button id="btn-favorite-card" type="button"
+                  class="h-9 w-9 rounded-full border border-rosegold/20 bg-obsidian/45 text-rosegold/75 hover:text-softwhite hover:border-rosegold/50 flex items-center justify-center transition-colors"
+                  title="Save to favorites" aria-label="Favorite prompt">
+                  <i data-lucide="heart" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Prompt Text -->
+            <div class="min-h-[150px] sm:min-h-[180px] flex items-center justify-center text-center px-2 sm:px-6">
+              <p id="card-prompt-text" class="font-serif text-2xl sm:text-4xl font-light text-softwhite leading-[1.35]">
+                Prompt text appears here.
+              </p>
+            </div>
+
+            <!-- Progress bar for optional timer -->
+            <div id="timer-bar-wrap" class="mt-6 h-1 w-full bg-rosegold/15 rounded-full overflow-hidden hidden">
+              <div id="timer-bar" class="h-full bg-gradient-to-r from-crimson to-rosegold transition-all duration-1000 ease-linear" style="width: 100%"></div>
+            </div>
+
+            <div class="divider-rosegold my-7"></div>
+
+            <!-- Action Controls -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button id="btn-card-done" type="button"
+                class="btn-crimson w-full sm:w-auto px-9 py-3.5 rounded-full text-xs sm:text-sm font-medium tracking-[0.16em] uppercase flex items-center justify-center gap-2">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span>Ho Gaya</span>
+              </button>
+              <button id="btn-card-redraw" type="button"
+                class="btn-ghost-lux w-full sm:w-auto px-6 py-3.5 rounded-full text-xs tracking-[0.14em] uppercase flex items-center justify-center gap-2">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Naya Card</span>
+              </button>
+              <button id="btn-card-skip" type="button"
+                class="btn-ghost-lux w-full sm:w-auto px-6 py-3.5 rounded-full text-xs tracking-[0.14em] uppercase flex items-center justify-center gap-2 text-rosegold/80">
+                <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+                <span>Pass Karo</span>
+              </button>
+            </div>
+
+            <p class="mt-5 text-center text-[11px] text-rosegold/50">
+              Sabki comfort sabse upar hai — pass karne mein koi guilt nahi.
+            </p>
+
+            <!-- Live Reactions (great when connected with Room Code) -->
+            <div class="mt-4 flex items-center justify-center gap-2">
+              <button type="button" data-reaction="🔥" class="btn-ghost-lux h-9 w-9 rounded-full text-sm hover:scale-110 transition-transform" aria-label="React fire">🔥</button>
+              <button type="button" data-reaction="😳" class="btn-ghost-lux h-9 w-9 rounded-full text-sm hover:scale-110 transition-transform" aria-label="React blush">😳</button>
+              <button type="button" data-reaction="❤️" class="btn-ghost-lux h-9 w-9 rounded-full text-sm hover:scale-110 transition-transform" aria-label="React heart">❤️</button>
+              <button type="button" data-reaction="😂" class="btn-ghost-lux h-9 w-9 rounded-full text-sm hover:scale-110 transition-transform" aria-label="React laugh">😂</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- Floating reaction overlay -->
+  <div id="reaction-layer" class="fixed inset-0 pointer-events-none z-40 overflow-hidden" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       MODAL: SWITCH MODE MID-GAME
+       ========================================================= -->
+  <div id="modal-modes" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-modes-title">
+    <div class="glass-panel w-full max-w-2xl rounded-3xl p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-6 gap-3">
+        <div>
+          <h3 id="modal-modes-title" class="font-serif text-3xl text-softwhite font-light">Mood Badlo</h3>
+          <p class="text-xs text-rosegold/70 mt-0.5">Jitne chaho utne moods ek saath mix karo.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-modal-toggle-all-modes" type="button"
+            class="btn-ghost-lux px-3.5 py-1.5 rounded-full text-[11px] tracking-wider uppercase">
+            Saare
+          </button>
+          <button type="button" data-close-modal="modal-modes" class="h-9 w-9 rounded-full border border-rosegold/20 flex items-center justify-center text-rosegold hover:text-softwhite">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="modal-modes-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: AVATAR PICKER
+       ========================================================= -->
+  <div id="modal-avatar" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-avatar-title">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 sm:p-8 relative">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="modal-avatar-title" class="font-serif text-2xl text-softwhite font-light">Emblem Chuno</h3>
+        <button type="button" data-close-modal="modal-avatar" class="h-9 w-9 rounded-full border border-rosegold/20 flex items-center justify-center text-rosegold hover:text-softwhite">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="avatar-options-grid" class="grid grid-cols-4 gap-3">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: CUSTOM PROMPTS
+       ========================================================= -->
+  <div id="modal-custom" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-custom-title">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h3 id="modal-custom-title" class="font-serif text-3xl text-softwhite font-light">Apne Prompts</h3>
+          <p class="text-xs text-rosegold/70 mt-0.5">Apne group ke inside jokes ya daring challenges add karo. Sirf is device pe save honge.</p>
+        </div>
+        <button type="button" data-close-modal="modal-custom" class="h-9 w-9 rounded-full border border-rosegold/20 flex items-center justify-center text-rosegold hover:text-softwhite">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="custom-prompt-form" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-rosegold/75 mb-1.5" for="custom-mode">Category</label>
+            <select id="custom-mode" class="w-full rounded-xl bg-obsidian/70 border border-rosegold/25 px-3 py-2.5 text-sm text-softwhite">
+              <option value="romantic">Romantic</option>
+              <option value="flirty">Flirty</option>
+              <option value="wild">Wild</option>
+              <option value="midnight">After Midnight</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-rosegold/75 mb-1.5" for="custom-type">Type</label>
+            <select id="custom-type" class="w-full rounded-xl bg-obsidian/70 border border-rosegold/25 px-3 py-2.5 text-sm text-softwhite">
+              <option value="truth">Truth</option>
+              <option value="dare">Dare</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-rosegold/75 mb-1.5" for="custom-text">Prompt</label>
+          <textarea id="custom-text" rows="3" maxlength="240" required placeholder="Koi mazedaar sawaal ya bold dare likho..."
+            class="w-full rounded-xl bg-obsidian/70 border border-rosegold/25 px-3.5 py-2.5 text-sm text-softwhite placeholder:text-rosegold/35 resize-none"></textarea>
+        </div>
+        <button type="submit" class="btn-crimson w-full py-3 rounded-full text-xs tracking-[0.16em] uppercase">
+          Deck Mein Add Karo
+        </button>
+      </form>
+
+      <div class="divider-rosegold my-6"></div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="text-xs tracking-[0.16em] uppercase text-rosegold/80">Tumhare Saved Prompts</h4>
+          <span id="custom-count" class="text-xs text-rosegold/60">0</span>
+        </div>
+        <div id="custom-list" class="space-y-2 max-h-52 overflow-y-auto pr-1">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: HISTORY & FAVORITES
+       ========================================================= -->
+  <div id="modal-history" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-history-title">
+    <div class="glass-panel w-full max-w-xl rounded-3xl p-6 sm:p-8 relative max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="modal-history-title" class="font-serif text-3xl text-softwhite font-light">Aaj Ki Diary</h3>
+        <button type="button" data-close-modal="modal-history" class="h-9 w-9 rounded-full border border-rosegold/20 flex items-center justify-center text-rosegold hover:text-softwhite">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="flex gap-2 mb-5">
+        <button type="button" id="tab-history" class="px-4 py-1.5 rounded-full text-xs tracking-wider uppercase bg-wine/60 text-softwhite border border-rosegold/40">
+          Recent
+        </button>
+        <button type="button" id="tab-favorites" class="px-4 py-1.5 rounded-full text-xs tracking-wider uppercase bg-obsidian/50 text-rosegold/75 border border-rosegold/15">
+          Favorites
+        </button>
+      </div>
+      <div id="history-content" class="space-y-2.5 overflow-y-auto pr-1 flex-1">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: RULES / HOW TO PLAY
+       ========================================================= -->
+  <div id="modal-rules" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-rules-title">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-6 sm:p-8 relative">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="modal-rules-title" class="font-serif text-3xl text-softwhite font-light">Game Ke Rules</h3>
+        <button type="button" data-close-modal="modal-rules" class="h-9 w-9 rounded-full border border-rosegold/20 flex items-center justify-center text-rosegold hover:text-softwhite">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <ul class="space-y-4 text-sm text-softwhite/85 leading-relaxed">
+        <li class="flex gap-3">
+          <i data-lucide="sparkles" class="w-4 h-4 text-rosegold shrink-0 mt-1"></i>
+          <span>2 players ke naam daalo, apna mood chuno, aur har card ke baad turn automatically switch hoti hai.</span>
+        </li>
+        <li class="flex gap-3">
+          <i data-lucide="shield-check" class="w-4 h-4 text-rosegold shrink-0 mt-1"></i>
+          <span>Consent sabse pehle. Turn pass karna ya naya card nikaalna hamesha allowed hai, zero pressure.</span>
+        </li>
+        <li class="flex gap-3">
+          <i data-lucide="keyboard" class="w-4 h-4 text-rosegold shrink-0 mt-1"></i>
+          <span>Shortcuts: <kbd class="px-1.5 py-0.5 rounded bg-obsidian/80 border border-rosegold/30 text-xs">T</kbd> Truth ke liye, <kbd class="px-1.5 py-0.5 rounded bg-obsidian/80 border border-rosegold/30 text-xs">D</kbd> Dare ke liye, <kbd class="px-1.5 py-0.5 rounded bg-obsidian/80 border border-rosegold/30 text-xs">Space</kbd> Ho Gaya, aur <kbd class="px-1.5 py-0.5 rounded bg-obsidian/80 border border-rosegold/30 text-xs">S</kbd> Pass.</span>
+        </li>
+        <li class="flex gap-3">
+          <i data-lucide="pen-line" class="w-4 h-4 text-rosegold shrink-0 mt-1"></i>
+          <span>Apne custom truths ya dares kabhi bhi add karo — sab sirf tumhare device pe private rehta hai.</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: END NIGHT RECAP
+       ========================================================= -->
+  <div id="modal-recap" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-recap-title">
+    <div class="glass-panel w-full max-w-xl rounded-3xl p-7 sm:p-10 relative text-center max-h-[90vh] overflow-y-auto">
+      <div class="mx-auto mb-4 w-14 h-14 rounded-full border border-rosegold/40 bg-wine/50 flex items-center justify-center">
+        <i data-lucide="crown" class="w-6 h-6 text-rosegold"></i>
+      </div>
+      <h3 id="modal-recap-title" class="font-serif text-4xl text-softwhite font-light">Aaj Ki Raat Ka Recap</h3>
+      <p id="recap-mvp" class="mt-2 font-serif italic text-xl text-rosegold"></p>
+
+      <div class="grid grid-cols-3 gap-3 my-7">
+        <div class="glass-card-subtle rounded-2xl p-3.5">
+          <div id="recap-truths" class="font-serif text-3xl text-softwhite">0</div>
+          <div class="text-[11px] uppercase tracking-wider text-rosegold/70 mt-0.5">Truths</div>
+        </div>
+        <div class="glass-card-subtle rounded-2xl p-3.5">
+          <div id="recap-dares" class="font-serif text-3xl text-softwhite">0</div>
+          <div class="text-[11px] uppercase tracking-wider text-rosegold/70 mt-0.5">Dares</div>
+        </div>
+        <div class="glass-card-subtle rounded-2xl p-3.5">
+          <div id="recap-skips" class="font-serif text-3xl text-softwhite">0</div>
+          <div class="text-[11px] uppercase tracking-wider text-rosegold/70 mt-0.5">Pass Kiye</div>
+        </div>
+      </div>
+
+      <div id="recap-leaderboard" class="space-y-2.5 text-left mb-8">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button id="btn-recap-replay" type="button" class="btn-crimson px-8 py-3.5 rounded-full text-xs tracking-[0.16em] uppercase">
+          Ek Aur Round
+        </button>
+        <button id="btn-recap-setup" type="button" class="btn-ghost-lux px-8 py-3.5 rounded-full text-xs tracking-[0.16em] uppercase">
+          Naya Setup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION LOGIC
+       ========================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------------------------------------------------------
+         1. DATA: AVATARS, MODES & CURATED 18+ PROMPT DECK
+         --------------------------------------------------------- */
+      const AVATARS = [
+        'flame', 'moon', 'wine', 'sparkles',
+        'heart', 'crown', 'feather', 'key',
+        'gem', 'star', 'music', 'eye'
+      ];
+
+      const MODES = [
+        {
+          id: 'romantic',
+          name: 'Romantic',
+          icon: 'heart',
+          intensity: 1,
+          tagline: 'Soft feeling & meethi chemistry',
+          description: 'Attraction, pyaar, crushes aur un bhool na paane wale palon ke baare mein sawaal.'
+        },
+        {
+          id: 'flirty',
+          name: 'Flirty',
+          icon: 'sparkles',
+          intensity: 2,
+          tagline: 'Playful nazar & bold banter',
+          description: 'Teasing compliments, cheeky confessions, eye contact aur room mein badhti tension.'
+        },
+        {
+          id: 'wild',
+          name: 'Wild',
+          icon: 'flame',
+          intensity: 3,
+          tagline: 'Bindaas dares & crazy energy',
+          description: 'High-energy party challenges, mast kisse aur fearless confessions.'
+        },
+        {
+          id: 'midnight',
+          name: 'After Midnight',
+          icon: 'moon',
+          intensity: 4,
+          tagline: 'Gehre raaz & late-night vibe',
+          description: 'Intimate, daring aur unfiltered late-night baatein jab lights dim ho jaati hain.'
+        }
+      ];
+
+      const BASE_DECK = {
+        romantic: {
+          truth: [
+            "Kisi insaan ki kaunsi chhoti si aadat tumhe instantly attract karti hai?",
+            "Woh pal batao jab tumhe pehli baar kisi par serious crush hua tha — is room mein ya pehle kabhi.",
+            "Kaunsa gaana sunte hi tumhara mood ekdum slow aur romantic ho jaata hai?",
+            "Ab tak ki sabse memorable tareef kaunsi hai jo kisi ne tumhare liye ki hai?",
+            "Tumhe slow-burn tension zyada pasand hai ya instant spark? Kyun?",
+            "Aisi kaunsi chhoti, roz ki baat hai jo chupke se tumhara dil pighla deti hai?",
+            "Sabse romantic jagah kaunsi hai jahan tum gaye ho — ya kisi khaas ke saath jaana chahte ho?",
+            "Aakhiri baar kab kisi ek message ki wajah se tum phone dekh kar muskura diye the?",
+            "Kisi ki kaunsi baat tumhe itni charming lagti hai ki ignore karna mushkil ho jaata hai?",
+            "Agar aaj ki raat ek movie scene hoti, toh background music aur lighting kaisi hoti?",
+            "Aisi kaunsi pyaari si cheez hai jo tum chahte ho log zyada karein?",
+            "Kya tumne kabhi kisi pasandida insaan ko message likha, der tak dekha, aur phir delete kar diya?",
+            "First date pe tumhara sabse bada green flag kya hota hai?",
+            "Kya tumhe apni favorite kiss ki har ek detail yaad hai?",
+            "Kaunsi khushboo ya perfume turant kisi attractive insaan ki yaad dila deti hai?",
+            "Ek aisi romantic tradition batao jo tum sahi insaan ke saath shuru karna chahte ho?"
+          ],
+          dare: [
+            "Apne right wale player ko 10 second tak aankhon mein dekh kar ek sacchi aur specific tareef do.",
+            "Is room mein maujood kisi ek insaan ki vibe ek word mein dheere se batao.",
+            "Apni dream late-night date teen khoobsurat sentences mein describe karo.",
+            "Apne favorite gaane ka naam apni hatheli ya table pe slowly likho aur sabko guess karne do.",
+            "Is room se kisi ko chuno aur unki sabse acchi quality ke naam ek toast raise karo.",
+            "Apne favorites mein saved aakhiri romantic photo, meme ya quote sabko dikhao.",
+            "Kisi crush ko ek acchi shaam ke baad jo message bhejte, use zor se aur poori feeling ke saath padho.",
+            "Kisi slow gaane ki dhun gungunao jab tak koi gaana ya mood guess na kar le.",
+            "Saamne wale player ki aankhon mein dekhte hue apne drink ka ek slow, dramatic sip lo.",
+            "Group ko batao ki aaj raat tumhe impress karne ke liye sabse best opening line kya hogi.",
+            "Kisi ek player ko chuno jo agle round mein tumhare bagal mein baithega.",
+            "Apne bagal wale player ko aise describe karo jaise woh kisi classic romance film ka lead ho.",
+            "Room mein kisi ko bina muskuraaye kaho: 'Achha laga tum aaj yahan ho.'",
+            "Baaki log tumhare liye aaj ki raat ka ek romantic nickname chunein.",
+            "Apne left wale player ko apna best 'crowd ke paar se' wala subtle glance do.",
+            "Jisne tumhe aaj raat bulaya, usme tumne pehli cheez kya notice ki thi — batao."
+          ]
+        },
+        flirty: {
+          truth: [
+            "Is room mein sabse khatarnaak smile kiski hai?",
+            "Aaj tak kisi ne tum par sabse bold move kya kiya jo sach mein kaam kar gaya?",
+            "Tum flirt karte waqt kaunsa subtle ishara dete ho aur chahte ho samne wala samajh jaaye?",
+            "Kya tum kabhi flirt karke kisi awkward situation se nikle ho — ya kisi fun situation mein ghuse ho?",
+            "Tumhe kis type ki playful teasing sabse zyada pasand hai?",
+            "Kisi ka kaunsa outfit ya style dekhte hi tumhara dhyaan bhatak jaata hai?",
+            "Kya kabhi jaan-bujhkar nazarandaaz karne ki acting ki hai jab koi tumhe ghur raha tha, sirf tension enjoy karne ke liye?",
+            "Aadhi raat ko tumne ab tak ka sabse cheeky text kaunsa bheja hai?",
+            "Agar aaj raat ek mysterious outing ke liye kisi ek player ko partner-in-crime banana ho, kaun hoga?",
+            "Tumhe chase hona zyada pasand hai, ya pehla move karna?",
+            "Kisi ki kaunsi harmless aadat tumhe weirdly attractive lagti hai?",
+            "Tumhari aawaaz ya hasi ke baare mein mili sabse best tareef kya thi?",
+            "Milne ke pehle 5 minute mein kaunsi cheez instantly chemistry bana deti hai?",
+            "Kya tumhe kabhi sirf kisi ke confidence ki wajah se uspar crush hua hai?",
+            "Kaunsi flirty line itni cheesy hai ki sunke abhi bhi hasi aa jaati hai?",
+            "Is room mein kiske saamne poker face rakhna sabse mushkil hoga?"
+          ],
+          dare: [
+            "Apni pasand ke player ko apni smoothest pick-up line sunao — hasna mana hai.",
+            "Saamne wale player ke saath 20 second tak lagataar eye contact rakho — jo pehle jhapka, woh haara.",
+            "Apne left wale player ko koi dramatic emoji choose karne do jiski acting tumhe karni hogi.",
+            "Do alag players ki tareef late-night radio host wali deep aawaaz mein karo.",
+            "Ek friend ko teasing text bhejo (ya zor se padho jo bhejte): 'Yakeen nahi hoga abhi kya chal raha hai.'",
+            "Apne right wale player ke aaj ke style ko teen words mein rate karo.",
+            "Group ki taraf apna best slow-motion shoulder glance ya hair flip do.",
+            "Sabse paas baithe player ke kaan mein ek harmless sa raaz bolo.",
+            "Us player ke saath seat badal lo jiski energy tumhe aaj sabse best lag rahi hai.",
+            "Sirf body language se apni dream date describe karo aur sabko guess karne do.",
+            "Room mein kisi ki taraf dekho aur unka naam aise lo jaise movie trailer start ho raha ho.",
+            "Group decide karega ki agle do turns tak jab bhi koi ek khaas player bole, tumhe wink karna hai.",
+            "Apna aakhiri bheja hua text zor se padho — par aise jaise woh super flirty ho.",
+            "Apni pasand ke player ke saath pinky promise karo: 'Aaj koi raaz nahi.'",
+            "Left wale player ko batao ki agar woh ek cocktail hote, toh unki vibe kya hoti.",
+            "Bagal wale player ke saath ek stylish magazine cover wala pose do."
+          ]
+        },
+        wild: {
+          truth: [
+            "Weekend night par tumne ab tak ki sabse spontaneous aur crazy cheez kya ki hai?",
+            "Tumhara aisa kaunsa hidden talent ya party trick hai jo logon ko chaunka deta hai?",
+            "Aaj tak ki sabse bekaar — ya sabse funny — date story jo tum sunane ko ready ho?",
+            "Kya tumne kabhi kisi ko ghost kiya aur baad mein achanak unse takra gaye?",
+            "Tumhare camera roll mein is waqt sabse embarrassing cheez kya padi hai?",
+            "Is room mein kaun kisi chaotic Las Vegas movie plot mein sabse zyada tik paayega?",
+            "Kaunsa ek rule hai jo mood sahi hone par tum lagbhag hamesha tod dete ho?",
+            "Kya kabhi kisi aise insaan ko kiss kiya jiska naam agle hi minute bhool gaye?",
+            "Galti se galat insaan ko bheja hua sabse bold message kaunsa tha?",
+            "Aaj tak tumne sabse ajeeb dare kaunsa sach mein poora kiya hai?",
+            "Aisi kaunsi baat hai jo tumne ki hai aur is room mein koi guess bhi nahi kar sakta?",
+            "Agar tumhari search history par ek film bane, toh uska naam kya hoga?",
+            "Kisi party ya relationship se tumne sabse dramatic exit kab liya tha?",
+            "Kya kabhi ek hi raat mein do plans double-book karke dono sambhalne ki koshish ki?",
+            "Dating ke baare mein aisi kaunsi unpopular opinion hai jise tum hamesha defend karoge?",
+            "Is room mein apna unlocked phone dene ke liye sabse khatarnaak insaan kaun hoga?"
+          ],
+          dare: [
+            "Apni sabse yaadgaar night out ki 15-second ki dramatic acting karke dikhao.",
+            "Right wale player ko koi contact ya song name chunnay do, aur uspar 10-second ka anthem banao.",
+            "Agli turn tak ek posh, mysterious accent mein baat karo.",
+            "Apne camera roll ki 5th latest photo dikhao — warna graceful pass lo.",
+            "Poore confidence ke saath room mein ek runway walk karo aur end mein bold pose maaro.",
+            "Group tumhe ek harmless word dega jo tumhe apne agle teen sentences mein ghusaana hoga.",
+            "Khade hoke 15 second mein apni top 3 iconic nightlife movies rank karo.",
+            "Group chat mein (ya zor se) ek dramatic cliffhanger message padho: 'Kal mujhe kuch bada batana hai…'",
+            "Kisi doosre player ki laugh ya catchphrase ki acting karo jab tak koi pehchaan na le.",
+            "Kisi aur ko apni agli drink ya snack ka combo choose karne do.",
+            "Do line ka ek convincing jhooth bolo aur sabse vote karwao ki sach hai ya nahi.",
+            "20 second tak poori tarah serious face rakho jabki baaki sab tumhe hasane ki koshish karein.",
+            "Us player se seat badlo jo is waqt sabse relaxed lag raha hai aur uska posture copy karo.",
+            "10 second ka solo slow-dance karo aise jaise koi dekh hi nahi raha.",
+            "Room ki kisi bhi random cheez ke naam 15-second ka emotional toast do.",
+            "Ek dramatic painting jaisa pose hold karo jab tak agla player Truth ya Dare na chun le."
+          ]
+        },
+        midnight: {
+          truth: [
+            "Aisi kaunsi secret fantasy ya late-night scenario hai jo tumne shayad hi kabhi kisi se kahi ho?",
+            "Tum apni skin mein sabse zyada magnetic aur confident kab feel karte ho?",
+            "Looks ke alawa tumhe sabse zyada kya attract ya turn-on karta hai?",
+            "Kaunsi ek boundary thi jo pehle thi par time ke saath badal gayi?",
+            "Kya kabhi kisi stranger ke saath instant, almost overwhelming chemistry feel hui hai?",
+            "Is saal ka aisa kaunsa confession hai jo abhi bhi dimaag mein ghoomta rehta hai?",
+            "Kis tarah ki aawaaz, tone ya energy tumhe poori tarah pighla deti hai?",
+            "Tumhe control lena zyada pasand hai ya kisi aur ko lead karne dena?",
+            "Desire ya curiosity ke chakkar mein tumne sabse thrilling risk kab liya tha?",
+            "Aisi kaunsi baat hai jo log aksar tumhare baare mein galat samajhte hain?",
+            "Tumhari zindagi ki sabse yaadgaar late-night conversation kaunsi thi?",
+            "Kya kabhi chaaha hai ki koi ek khaas raat dobara jee sako, bas ending badalne ke liye?",
+            "Raat 2 baje ke baad tumhe zyada kya jagaye rakhta hai: overthinking ya longing?",
+            "Aisi kaunsi ek khwahish hai jise tum is saal sach mein explore karna chahte ho?",
+            "Aakhiri baar kab laga tha ki kisi ne tumhe sach mein gehrai se samjha hai?",
+            "Aadhi raat ke baad ka tumhara sabse secret rule kya hai?"
+          ],
+          dare: [
+            "Apni pasand ke player ko ek sacchi baat batao jo tumhe unke baare mein sabse intriguing lagti hai.",
+            "Apni aawaaz dheemi karke batao ki ek raat ko unforgettable banane ka tumhara secret rule kya hai.",
+            "Room mein kisi ek ko chuno jo tumse koi bhi ek follow-up sawaal pooch sake — jawab do ya pass karo.",
+            "Aankhein band karke apni dream after-midnight getaway ka atmosphere describe karo.",
+            "Apne left wale player ke saath 10 second chupchaap eye contact rakho — pehle smile karne wala haara.",
+            "Apne right wale player ke kaan mein do words mein aaj ka mood batao.",
+            "Aaj raat ab tak tumhare dimaag mein aaya sabse daring khayal share karo.",
+            "Baaki log ek word vote karein jo tumhare midnight alter ego ko describe kare.",
+            "Ek gaana batao jo tumhe ekdum fearless feel karata hai aur uski 10 second ki dhun sunao.",
+            "Saamne wale player ko batao ki jab lights dim hoti hain toh woh room mein kaisi energy laate hain.",
+            "Kisi ka naam liye bina ek aisi memory batao jo yaad karke abhi bhi goosebumps aa jaate hain.",
+            "Khade hoke calm confidence ke saath aaj ki raat ke naam ek slow, intentional toast do.",
+            "Ek aisa sach batao jo tum aam taur pe third date tak bacha kar rakhte ho.",
+            "Sabse kam score wale player ko decide karne do ki tumhari agli turn Truth hogi ya Dare.",
+            "Jis player par sabse zyada bharosa ho, use ek quiet smile ke saath ek line ka thank you bolo.",
+            "Bina ruke ye sentence poora karo: 'Agar aaj raat koi consequence na hota, toh main…'"
+          ]
+        }
+      };
+
+      /* ---------------------------------------------------------
+         2. STATE & PERSISTENCE
+         --------------------------------------------------------- */
+      const STORAGE_KEYS = {
+        AGE: 'after_dark_age_verified',
+        CUSTOM: 'after_dark_custom_prompts',
+        FAVORITES: 'after_dark_favorites',
+        PLAYERS: 'after_dark_players'
+      };
+
+      const savedPlayers = loadJSON(STORAGE_KEYS.PLAYERS, null);
+      const defaultPlayers = [
+        { id: 'p1', name: 'Player 1', avatar: 'flame', truths: 0, dares: 0, skips: 0 },
+        { id: 'p2', name: 'Player 2', avatar: 'moon', truths: 0, dares: 0, skips: 0 }
+      ];
+      if (Array.isArray(savedPlayers) && savedPlayers.length >= 2) {
+        defaultPlayers[0].name = savedPlayers[0].name || 'Player 1';
+        defaultPlayers[0].avatar = savedPlayers[0].avatar || 'flame';
+        defaultPlayers[1].name = savedPlayers[1].name || 'Player 2';
+        defaultPlayers[1].avatar = savedPlayers[1].avatar || 'moon';
+      }
+
+      const state = {
+        players: defaultPlayers,
+        selectedModes: ['romantic'],
+        randomizeStart: true,
+        currentPlayerIndex: 0,
+        round: 1,
+        turnCountInRound: 0,
+        currentCard: null, // { type, mode, text, id }
+        history: [],
+        favorites: loadJSON(STORAGE_KEYS.FAVORITES, []),
+        customPrompts: loadJSON(STORAGE_KEYS.CUSTOM, []),
+        queues: {}, // shuffled remaining prompts per mode+type
+        editingAvatarPlayerId: null,
+        timerInterval: null,
+        timerRemaining: 45,
+        historyTab: 'recent',
+        // Room Code multiplayer state
+        room: {
+          active: false,
+          code: null,
+          role: null, // 'host' | 'guest'
+          connected: false,
+          transport: null // 'peer' | 'local'
+        }
+      };
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch {}
+      }
+
+      function savePlayers() {
+        saveJSON(STORAGE_KEYS.PLAYERS, state.players.slice(0, 2).map(p => ({
+          name: p.name,
+          avatar: p.avatar
+        })));
+      }
+
+      function playTimerChime() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        try {
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+            gain.gain.setValueAtTime(0.0001, now + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.11, now + i * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 0.7);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.14);
+            osc.stop(now + i * 0.14 + 0.75);
+          });
+          setTimeout(() => { try { ctx.close(); } catch {} }, 1400);
+        } catch {}
+      }
+
+      /* ---------------------------------------------------------
+         3. AMBIENT SOUND (Web Audio API — zero external assets)
+         --------------------------------------------------------- */
+      const AmbientAudio = (() => {
+        let ctx = null;
+        let master = null;
+        let playing = false;
+        let nodes = [];
+
+        function start() {
+          if (playing) return;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          ctx = new AudioCtx();
+          master = ctx.createGain();
+          master.gain.setValueAtTime(0.0001, ctx.currentTime);
+          master.gain.exponentialRampToValueAtTime(0.09, ctx.currentTime + 2.2);
+          master.connect(ctx.destination);
+
+          // Warm velvet lounge pad chord (D2, A2, F3 low-passed)
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(340, ctx.currentTime);
+          filter.Q.setValueAtTime(1.2, ctx.currentTime);
+          filter.connect(master);
+
+          const freqs = [73.42, 110.0, 174.61, 220.0];
+          nodes = freqs.map((f, i) => {
+            const osc = ctx.createOscillator();
+            osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(f, ctx.currentTime);
+
+            const lfo = ctx.createOscillator();
+            const lfoGain = ctx.createGain();
+            lfo.frequency.setValueAtTime(0.08 + i * 0.03, ctx.currentTime);
+            lfoGain.gain.setValueAtTime(0.4 + i * 0.2, ctx.currentTime);
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.28 / (i + 1), ctx.currentTime);
+            osc.connect(g);
+            g.connect(filter);
+
+            osc.start();
+            lfo.start();
+            return [osc, lfo];
+          }).flat();
+
+          playing = true;
+          updateSoundButtons();
+        }
+
+        function stop() {
+          if (!playing || !ctx) return;
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setValueAtTime(master.gain.value || 0.05, ctx.currentTime);
+          master.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
+          const oldCtx = ctx;
+          const oldNodes = nodes;
+          setTimeout(() => {
+            oldNodes.forEach(n => { try { n.stop(); } catch {} });
+            try { oldCtx.close(); } catch {}
+          }, 700);
+          ctx = null;
+          master = null;
+          nodes = [];
+          playing = false;
+          updateSoundButtons();
+        }
+
+        function toggle() {
+          if (playing) stop();
+          else start();
+        }
+
+        return { toggle, isPlaying: () => playing };
+      })();
+
+      function updateSoundButtons() {
+        const iconName = AmbientAudio.isPlaying() ? 'volume-2' : 'volume-x';
+        ['btn-sound-global', 'btn-sound-setup', 'btn-sound-game'].forEach(id => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i>`;
+        });
+        refreshIcons();
+      }
+
+      /* ---------------------------------------------------------
+         4. FLOATING ROSE PETALS, EMBER PARTICLES & CURSOR GLOW
+         --------------------------------------------------------- */
+      function initCursorGlow() {
+        const glow = document.getElementById('cursor-glow');
+        if (!glow || window.matchMedia('(pointer: coarse)').matches) return;
+        let visible = false;
+        window.addEventListener('pointermove', (e) => {
+          glow.style.left = `${e.clientX}px`;
+          glow.style.top = `${e.clientY}px`;
+          if (!visible) {
+            glow.style.opacity = '1';
+            visible = true;
+          }
+        }, { passive: true });
+        document.addEventListener('pointerleave', () => {
+          glow.style.opacity = '0';
+          visible = false;
+        });
+      }
+
+      function initParticles() {
+        const canvas = document.getElementById('particles-canvas');
+        if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const ctx = canvas.getContext('2d');
+        let w = 0, h = 0;
+        const particles = [];
+        const petals = [];
+        const COUNT = 44;
+        const PETAL_COUNT = 12;
+
+        function resize() {
+          w = canvas.width = window.innerWidth;
+          h = canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        for (let i = 0; i < COUNT; i++) {
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 2.0 + 0.5,
+            vx: (Math.random() - 0.5) * 0.22,
+            vy: -(Math.random() * 0.28 + 0.08),
+            alpha: Math.random() * 0.48 + 0.12,
+            pulse: Math.random() * Math.PI * 2,
+            color: Math.random() > 0.35 ? '214, 160, 168' : '165, 31, 67'
+          });
+        }
+
+        // Delicate drifting rose-petal silhouettes
+        for (let i = 0; i < PETAL_COUNT; i++) {
+          petals.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            rx: Math.random() * 5.5 + 4,
+            ry: Math.random() * 2.6 + 2.2,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.008,
+            vx: (Math.random() - 0.5) * 0.28,
+            vy: Math.random() * 0.32 + 0.14,
+            sway: Math.random() * Math.PI * 2,
+            alpha: Math.random() * 0.14 + 0.05
+          });
+        }
+
+        function tick() {
+          ctx.clearRect(0, 0, w, h);
+
+          // Draw faint velvet petals
+          for (const pt of petals) {
+            pt.sway += 0.009;
+            pt.x += pt.vx + Math.sin(pt.sway) * 0.22;
+            pt.y += pt.vy;
+            pt.rot += pt.vrot;
+            if (pt.y > h + 20) { pt.y = -20; pt.x = Math.random() * w; }
+            if (pt.x < -20) pt.x = w + 20;
+            if (pt.x > w + 20) pt.x = -20;
+
+            ctx.save();
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate(pt.rot);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, pt.rx, pt.ry, 0, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(165, 31, 67, ${pt.alpha.toFixed(3)})`;
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Draw glowing stardust embers
+          for (const p of particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.pulse += 0.015;
+            if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+            if (p.x < -10) p.x = w + 10;
+            if (p.x > w + 10) p.x = -10;
+
+            const a = p.alpha * (0.65 + 0.35 * Math.sin(p.pulse));
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${p.color}, ${a.toFixed(3)})`;
+            ctx.fill();
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      /* ---------------------------------------------------------
+         5. HELPERS: ICONS, TOAST, SCREENS, MODALS
+         --------------------------------------------------------- */
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        const text = document.getElementById('toast-text');
+        if (!toast || !text) return;
+        text.textContent = message;
+        clearTimeout(toastTimer);
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 2300);
+      }
+
+      function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(el => {
+          el.classList.remove('active');
+        });
+        const target = document.getElementById(screenId);
+        if (!target) return;
+        target.classList.add('active');
+
+        // Show global ambient button only on age/exit/landing
+        const globalCtrl = document.getElementById('global-ambient-ctrl');
+        if (globalCtrl) {
+          globalCtrl.style.display = (screenId === 'screen-game' || screenId === 'screen-setup') ? 'none' : 'flex';
+        }
+
+        if (window.gsap) {
+          gsap.fromTo(target, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' });
+        }
+        if (screenId === 'screen-landing' && window.gsap) {
+          animateLandingEntrance();
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        refreshIcons();
+      }
+
+      function animateLandingEntrance() {
+        gsap.fromTo('#landing-title', { opacity: 0, y: 22, letterSpacing: '0.32em' }, { opacity: 1, y: 0, letterSpacing: '0.2em', duration: 1.1, ease: 'power3.out' });
+        gsap.fromTo('#landing-tagline', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.9, delay: 0.25, ease: 'power3.out' });
+        gsap.fromTo('#landing-divider', { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.8, delay: 0.4, ease: 'power2.out' });
+        gsap.fromTo('#landing-sub', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.8, delay: 0.5, ease: 'power2.out' });
+        gsap.fromTo('#landing-actions', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.8, delay: 0.65, ease: 'power3.out' });
+      }
+
+      function openModal(id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.add('open');
+        const panel = m.querySelector('.glass-panel');
+        if (window.gsap && panel) {
+          gsap.fromTo(panel, { opacity: 0, scale: 0.96, y: 14 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'power3.out' });
+        }
+        refreshIcons();
+      }
+
+      function closeModal(id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.remove('open');
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      }
+
+      /* ---------------------------------------------------------
+         6. DECK & SHUFFLE QUEUE
+         --------------------------------------------------------- */
+      function getCombinedDeck(modeId, type) {
+        const base = (BASE_DECK[modeId] && BASE_DECK[modeId][type]) ? BASE_DECK[modeId][type] : [];
+        const custom = state.customPrompts
+          .filter(c => c.mode === modeId && c.type === type)
+          .map(c => c.text);
+        return [...base, ...custom];
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function drawPrompt(type) {
+        const activeModes = state.selectedModes.length ? state.selectedModes : ['romantic'];
+        const key = `${activeModes.slice().sort().join(',')}:${type}`;
+        if (!state.queues[key] || state.queues[key].length === 0) {
+          const pooled = [];
+          activeModes.forEach(modeId => {
+            getCombinedDeck(modeId, type).forEach(text => {
+              pooled.push({ mode: modeId, text });
+            });
+          });
+          state.queues[key] = shuffle(pooled);
+        }
+        const picked = state.queues[key].pop();
+        return {
+          id: `${picked.mode}-${type}-${picked.text.slice(0, 18)}-${Date.now()}`,
+          mode: picked.mode,
+          type,
+          text: picked.text
+        };
+      }
+
+      function getModeMeta(id) {
+        return MODES.find(m => m.id === id) || MODES[0];
+      }
+
+      function getSelectedModesSummary() {
+        const ids = state.selectedModes;
+        if (ids.length === MODES.length) return 'Saare 4 moods mix';
+        if (ids.length === 1) return `${getModeMeta(ids[0]).name} chuna gaya`;
+        return `${ids.map(id => getModeMeta(id).name).join(', ')} mix`;
+      }
+
+      function getSelectedModesPillLabel() {
+        const ids = state.selectedModes;
+        if (ids.length === MODES.length) return { label: 'All Moods Mix', icon: 'sparkles' };
+        if (ids.length === 1) {
+          const m = getModeMeta(ids[0]);
+          return { label: m.name, icon: m.icon };
+        }
+        return { label: `${ids.length} Moods Mix`, icon: 'layers' };
+      }
+
+      function getTotalSelectedCards() {
+        return state.selectedModes.reduce((sum, id) => {
+          return sum + getCombinedDeck(id, 'truth').length + getCombinedDeck(id, 'dare').length;
+        }, 0);
+      }
+
+      /* ---------------------------------------------------------
+         7. RENDER: SETUP SCREEN
+         --------------------------------------------------------- */
+      function renderPlayersSetup() {
+        const list = document.getElementById('players-list');
+        const countLabel = document.getElementById('player-count-label');
+        if (!list) return;
+
+        if (countLabel) countLabel.textContent = '2 Players';
+
+        list.innerHTML = state.players.slice(0, 2).map((p, idx) => `
+          <div class="glass-card-subtle rounded-2xl p-2.5 pl-3 flex items-center gap-3">
+            <button type="button" data-pick-avatar="${p.id}"
+              class="w-10 h-10 rounded-full border border-rosegold/35 bg-gradient-to-br from-wine/65 to-obsidian flex items-center justify-center shrink-0 hover:border-rosegold transition-colors"
+              title="Emblem badlo">
+              <i data-lucide="${p.avatar}" class="w-4 h-4 text-rosegold"></i>
+            </button>
+            <input type="text" data-player-name="${p.id}" value="${escapeAttr(p.name)}" maxlength="20"
+              placeholder="Player ${idx + 1}"
+              class="flex-1 min-w-0 bg-transparent border-0 text-sm sm:text-base text-softwhite placeholder:text-rosegold/35 focus:outline-none focus:ring-0 py-1.5" />
+            <span class="text-[11px] text-rosegold/40 pr-2 shrink-0">#${idx + 1}</span>
+          </div>
+        `).join('');
+
+        // Bind events
+        list.querySelectorAll('[data-player-name]').forEach(input => {
+          input.addEventListener('input', (e) => {
+            const id = e.target.getAttribute('data-player-name');
+            const player = state.players.find(pl => pl.id === id);
+            if (player) {
+              player.name = e.target.value;
+              savePlayers();
+              if (state.room.connected) {
+                RoomSync.send({
+                  type: 'profile-update',
+                  index: state.players.indexOf(player),
+                  name: player.name,
+                  avatar: player.avatar
+                });
+              }
+            }
+          });
+        });
+
+        list.querySelectorAll('[data-pick-avatar]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.editingAvatarPlayerId = btn.getAttribute('data-pick-avatar');
+            renderAvatarPicker();
+            openModal('modal-avatar');
+          });
+        });
+
+        refreshIcons();
+      }
+
+      function renderAvatarPicker() {
+        const grid = document.getElementById('avatar-options-grid');
+        if (!grid) return;
+        const player = state.players.find(p => p.id === state.editingAvatarPlayerId);
+        grid.innerHTML = AVATARS.map(icon => {
+          const active = player && player.avatar === icon;
+          return `
+            <button type="button" data-choose-avatar="${icon}"
+              class="h-14 rounded-2xl border flex items-center justify-center transition-all ${active
+                ? 'border-rosegold bg-wine/65 text-softwhite shadow-lg'
+                : 'border-rosegold/18 bg-obsidian/55 text-rosegold/80 hover:border-rosegold/50 hover:text-softwhite'}">
+              <i data-lucide="${icon}" class="w-5 h-5"></i>
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-choose-avatar]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const icon = btn.getAttribute('data-choose-avatar');
+            if (player) {
+              player.avatar = icon;
+              savePlayers();
+              if (state.room.connected) {
+                RoomSync.send({
+                  type: 'profile-update',
+                  index: state.players.indexOf(player),
+                  name: player.name,
+                  avatar: player.avatar
+                });
+              }
+              renderPlayersSetup();
+            }
+            closeModal('modal-avatar');
+          });
+        });
+      }
+
+      function renderModesGrid(containerId, onSelect) {
+        const grid = document.getElementById(containerId);
+        if (!grid) return;
+        grid.innerHTML = MODES.map(mode => {
+          const isActive = state.selectedModes.includes(mode.id);
+          const totalCards = getCombinedDeck(mode.id, 'truth').length + getCombinedDeck(mode.id, 'dare').length;
+          const dots = Array.from({ length: 4 }, (_, i) => `
+            <span class="w-1.5 h-1.5 rounded-full ${i < mode.intensity ? 'bg-rosegold' : 'bg-rosegold/20'}"></span>
+          `).join('');
+          return `
+            <button type="button" data-mode-id="${mode.id}" aria-pressed="${isActive}"
+              class="mode-card ${isActive ? 'active' : ''} rounded-2xl p-5 text-left flex flex-col justify-between min-h-[152px]">
+              <div class="flex items-start justify-between w-full">
+                <div class="w-10 h-10 rounded-xl border border-rosegold/25 bg-obsidian/55 flex items-center justify-center">
+                  <i data-lucide="${mode.icon}" class="w-4 h-4 text-rosegold"></i>
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                  <div class="flex items-center gap-1" title="Intensity ${mode.intensity}/4">${dots}</div>
+                  <span class="w-5 h-5 rounded-full border ${isActive ? 'border-rosegold bg-crimson/70 text-softwhite' : 'border-rosegold/25 bg-obsidian/50 text-transparent'} flex items-center justify-center transition-colors">
+                    <i data-lucide="check" class="w-3 h-3"></i>
+                  </span>
+                </div>
+              </div>
+              <div class="mt-4">
+                <div class="font-serif text-2xl text-softwhite leading-tight">${mode.name}</div>
+                <p class="text-xs text-rosegold/75 mt-1 leading-relaxed">${mode.tagline}</p>
+                <span class="inline-block mt-2.5 text-[10px] tracking-[0.16em] uppercase text-softwhite/45">${totalCards} cards</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-mode-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            onSelect(btn.getAttribute('data-mode-id'));
+          });
+        });
+        updateSelectAllButtons();
+        refreshIcons();
+      }
+
+      function updateSelectAllButtons() {
+        const allSelected = state.selectedModes.length === MODES.length;
+        const setupBtn = document.getElementById('btn-toggle-all-modes');
+        const modalBtn = document.getElementById('btn-modal-toggle-all-modes');
+        if (setupBtn) setupBtn.textContent = allSelected ? 'Sirf 1 Rakho' : 'Saare Select Karo';
+        if (modalBtn) modalBtn.textContent = allSelected ? 'Sirf 1' : 'Saare';
+      }
+
+      function updateSetupSummary() {
+        const sum = document.getElementById('setup-selected-summary');
+        const cnt = document.getElementById('setup-deck-count');
+        if (sum) sum.textContent = getSelectedModesSummary();
+        if (cnt) cnt.textContent = `${getTotalSelectedCards()} cards ready hain`;
+      }
+
+      /* ---------------------------------------------------------
+         8. GAME ARENA LOGIC & RENDER
+         --------------------------------------------------------- */
+      function startGame() {
+        // Ensure clean player names & reset scores
+        state.players = state.players.map((p, i) => ({
+          ...p,
+          name: (p.name || '').trim() || `Player ${i + 1}`,
+          truths: 0,
+          dares: 0,
+          skips: 0
+        }));
+
+        state.randomizeStart = document.getElementById('toggle-random-start').checked;
+        state.currentPlayerIndex = state.randomizeStart
+          ? Math.floor(Math.random() * state.players.length)
+          : 0;
+        state.round = 1;
+        state.turnCountInRound = 0;
+        state.history = [];
+        state.currentCard = null;
+        state.queues = {};
+
+        updateGameHeader();
+        renderTurnStrip();
+        renderSpotlight();
+        showChoiceStage();
+        showScreen('screen-game');
+        showToast(`${state.players[state.currentPlayerIndex].name} ki pehli baari hai`);
+        RoomSync.send({
+          type: 'start-game',
+          players: state.players,
+          selectedModes: state.selectedModes,
+          currentPlayerIndex: state.currentPlayerIndex
+        });
+      }
+
+      function updateGameHeader() {
+        const pill = getSelectedModesPillLabel();
+        const modeName = document.getElementById('active-mode-name');
+        const modeIcon = document.getElementById('active-mode-icon');
+        const roundEl = document.getElementById('round-counter');
+        if (modeName) modeName.textContent = pill.label;
+        if (modeIcon) {
+          modeIcon.setAttribute('data-lucide', pill.icon);
+        }
+        if (roundEl) roundEl.textContent = `Round ${state.round}`;
+        refreshIcons();
+      }
+
+      function renderTurnStrip() {
+        const strip = document.getElementById('turn-strip');
+        if (!strip) return;
+        strip.innerHTML = state.players.map((p, idx) => {
+          const isActive = idx === state.currentPlayerIndex;
+          const pts = p.truths + p.dares;
+          return `
+            <button type="button" data-select-turn="${idx}"
+              class="player-pill ${isActive ? 'is-active' : ''} glass-card-subtle shrink-0 px-3.5 py-2 rounded-full flex items-center gap-2.5 text-left transition-all"
+              title="Tap to give turn to ${escapeAttr(p.name)}">
+              <span class="w-6 h-6 rounded-full border border-rosegold/35 bg-obsidian/70 flex items-center justify-center">
+                <i data-lucide="${p.avatar}" class="w-3 h-3 text-rosegold"></i>
+              </span>
+              <span class="text-xs sm:text-sm ${isActive ? 'text-softwhite font-medium' : 'text-softwhite/70'} whitespace-nowrap">${escapeHtml(p.name)}</span>
+              <span class="text-[11px] px-1.5 py-0.5 rounded-full bg-obsidian/60 text-rosegold/80">${pts}</span>
+            </button>
+          `;
+        }).join('');
+
+        strip.querySelectorAll('[data-select-turn]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-select-turn'));
+            if (idx !== state.currentPlayerIndex) {
+              stopTimer();
+              state.currentPlayerIndex = idx;
+              state.currentCard = null;
+              renderTurnStrip();
+              renderSpotlight();
+              showChoiceStage();
+            }
+          });
+        });
+
+        refreshIcons();
+      }
+
+      function isMyTurn() {
+        if (!state.room.connected || !state.room.role) return true;
+        const myIndex = state.room.role === 'host' ? 0 : 1;
+        return state.currentPlayerIndex === myIndex;
+      }
+
+      function guardMyTurn() {
+        if (isMyTurn()) return true;
+        const active = state.players[state.currentPlayerIndex];
+        showToast(`Abhi ${active ? active.name : 'partner'} ki baari hai — wait karo`);
+        return false;
+      }
+
+      function updateTurnControlVisuals() {
+        const mine = isMyTurn();
+        ['btn-choose-truth', 'btn-choose-dare', 'btn-choose-random', 'btn-card-done', 'btn-card-redraw', 'btn-card-skip'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.classList.toggle('opacity-55', !mine);
+        });
+      }
+
+      function renderSpotlight() {
+        const p = state.players[state.currentPlayerIndex];
+        const nameEl = document.getElementById('spotlight-name');
+        const avatarEl = document.getElementById('spotlight-avatar');
+        const subEl = document.getElementById('spotlight-subtitle');
+        const badgeEl = document.querySelector('#turn-spotlight .uppercase');
+        if (!p) return;
+        if (nameEl) nameEl.textContent = p.name;
+        if (avatarEl) avatarEl.innerHTML = `<i data-lucide="${p.avatar}" class="w-6 h-6 text-rosegold"></i>`;
+        if (badgeEl) {
+          if (state.room.connected) {
+            badgeEl.textContent = isMyTurn() ? 'Tumhari Baari' : 'Partner Ki Baari';
+          } else {
+            badgeEl.textContent = 'Ab Tumhari Baari';
+          }
+        }
+        if (subEl) {
+          if (state.room.connected && !isMyTurn()) {
+            subEl.textContent = state.currentCard
+              ? `${p.name} ke response ka wait karo — reactions bhej sakte ho!`
+              : `${p.name} Truth ya Dare chun raha hai…`;
+          } else {
+            subEl.textContent = state.currentCard
+              ? `${state.currentCard.type === 'truth' ? 'Sach bolo dil se' : 'Challenge accept karo'} — ya bina jhijhak pass karo.`
+              : 'Raaz kholna hai ya challenge lena hai?';
+          }
+        }
+        updateTurnControlVisuals();
+        refreshIcons();
+      }
+
+      function showChoiceStage() {
+        stopTimer();
+        document.getElementById('stage-card').classList.add('hidden');
+        const choice = document.getElementById('stage-choice');
+        choice.classList.remove('hidden');
+        if (window.gsap) {
+          gsap.fromTo(choice, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' });
+        }
+        renderSpotlight();
+      }
+
+      function triggerHaptic(ms = 18) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(ms); } catch {}
+        }
+      }
+
+      function showRevealedCardObj(card) {
+        stopTimer();
+        state.currentCard = card;
+        const type = card.type;
+        const meta = getModeMeta(card.mode);
+
+        const typeBadge = document.getElementById('card-type-badge');
+        const modeBadge = document.getElementById('card-mode-badge');
+        const textEl = document.getElementById('card-prompt-text');
+        const timerBarWrap = document.getElementById('timer-bar-wrap');
+        const timerLabel = document.getElementById('timer-label');
+
+        typeBadge.textContent = type === 'truth' ? 'Truth' : 'Dare';
+        typeBadge.className = type === 'truth'
+          ? 'px-3.5 py-1 rounded-full text-[11px] font-medium tracking-[0.2em] uppercase border border-rosegold/35 bg-burgundy/80 text-softwhite'
+          : 'px-3.5 py-1 rounded-full text-[11px] font-medium tracking-[0.2em] uppercase border border-rosegold/45 bg-crimson/55 text-softwhite';
+        modeBadge.textContent = meta.name;
+        textEl.textContent = card.text;
+
+        timerBarWrap.classList.add('hidden');
+        timerLabel.textContent = '45s';
+        updateFavoriteButtonState();
+
+        document.getElementById('stage-choice').classList.add('hidden');
+        const stageCard = document.getElementById('stage-card');
+        const revealed = document.getElementById('revealed-card');
+        stageCard.classList.remove('hidden');
+
+        renderSpotlight();
+        if (window.gsap) {
+          gsap.fromTo(revealed,
+            { opacity: 0, rotateY: -16, scale: 0.94, y: 14 },
+            { opacity: 1, rotateY: 0, scale: 1, y: 0, duration: 0.52, ease: 'power3.out' }
+          );
+        }
+        refreshIcons();
+      }
+
+      function revealCard(type) {
+        triggerHaptic(22);
+        const card = drawPrompt(type);
+        showRevealedCardObj(card);
+        RoomSync.send({ type: 'reveal-card', card });
+      }
+
+      function isCardFavorited(text) {
+        return state.favorites.some(f => f.text === text);
+      }
+
+      function updateFavoriteButtonState() {
+        const btn = document.getElementById('btn-favorite-card');
+        if (!btn || !state.currentCard) return;
+        const fav = isCardFavorited(state.currentCard.text);
+        btn.classList.toggle('bg-crimson/60', fav);
+        btn.classList.toggle('text-softwhite', fav);
+        btn.classList.toggle('border-rosegold/60', fav);
+        btn.innerHTML = `<i data-lucide="heart" class="w-4 h-4 ${fav ? 'fill-current' : ''}"></i>`;
+        refreshIcons();
+      }
+
+      function toggleFavoriteCurrent() {
+        if (!state.currentCard) return;
+        const { text, mode, type } = state.currentCard;
+        if (isCardFavorited(text)) {
+          state.favorites = state.favorites.filter(f => f.text !== text);
+          showToast('Favorites se hata diya');
+        } else {
+          state.favorites.unshift({ text, mode, type, savedAt: Date.now() });
+          showToast('Favorites mein save ho gaya');
+        }
+        saveJSON(STORAGE_KEYS.FAVORITES, state.favorites);
+        updateFavoriteButtonState();
+      }
+
+      function applyTurnResult(skipped = false, broadcast = true) {
+        if (!state.currentCard) return;
+        stopTimer();
+        const player = state.players[state.currentPlayerIndex];
+
+        if (skipped) {
+          player.skips += 1;
+          showToast(`${player.name} ne pass kiya`);
+        } else if (state.currentCard.type === 'truth') {
+          player.truths += 1;
+          showToast(`${player.name} ko +1 Truth`);
+        } else {
+          player.dares += 1;
+          showToast(`${player.name} ko +1 Dare`);
+        }
+
+        state.history.unshift({
+          playerName: player.name,
+          avatar: player.avatar,
+          type: state.currentCard.type,
+          mode: state.currentCard.mode,
+          text: state.currentCard.text,
+          skipped,
+          round: state.round
+        });
+
+        // Rotate turn
+        state.turnCountInRound += 1;
+        if (state.turnCountInRound >= state.players.length) {
+          state.turnCountInRound = 0;
+          state.round += 1;
+        }
+        state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
+        state.currentCard = null;
+
+        updateGameHeader();
+        renderTurnStrip();
+        showChoiceStage();
+
+        if (broadcast) RoomSync.send({ type: 'complete-turn', skipped });
+      }
+
+      function completeTurn(skipped = false) {
+        triggerHaptic(skipped ? 12 : [18, 30, 18]);
+        applyTurnResult(skipped, true);
+      }
+
+      function spinRandomPlayer() {
+        if (state.players.length < 2) return;
+        const btn = document.getElementById('btn-spin-player');
+        if (btn) btn.disabled = true;
+        let ticks = 0;
+        const totalTicks = 8 + Math.floor(Math.random() * 5);
+        const interval = setInterval(() => {
+          state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
+          renderTurnStrip();
+          renderSpotlight();
+          ticks++;
+          if (ticks >= totalTicks) {
+            clearInterval(interval);
+            if (btn) btn.disabled = false;
+            showToast(`Ab ${state.players[state.currentPlayerIndex].name} ki baari`);
+            RoomSync.send({ type: 'set-turn', index: state.currentPlayerIndex });
+          }
+        }, 90);
+      }
+
+      /* Timer Controls */
+      function toggleTimer(broadcast = true) {
+        if (broadcast) RoomSync.send({ type: 'toggle-timer' });
+        if (state.timerInterval) {
+          stopTimer();
+          showToast('Timer stopped');
+          return;
+        }
+        state.timerRemaining = 45;
+        const wrap = document.getElementById('timer-bar-wrap');
+        const bar = document.getElementById('timer-bar');
+        const label = document.getElementById('timer-label');
+        wrap.classList.remove('hidden');
+        bar.style.width = '100%';
+        label.textContent = `${state.timerRemaining}s`;
+
+        state.timerInterval = setInterval(() => {
+          state.timerRemaining -= 1;
+          label.textContent = `${state.timerRemaining}s`;
+          bar.style.width = `${Math.max(0, (state.timerRemaining / 45) * 100)}%`;
+          if (state.timerRemaining <= 0) {
+            stopTimer();
+            label.textContent = 'Done';
+            playTimerChime();
+            showToast('Time khatam!');
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (state.timerInterval) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+      }
+
+      /* ---------------------------------------------------------
+         9. CUSTOM PROMPTS, HISTORY & RECAP
+         --------------------------------------------------------- */
+      function renderCustomPromptsList() {
+        const list = document.getElementById('custom-list');
+        const count = document.getElementById('custom-count');
+        if (!list) return;
+        count.textContent = state.customPrompts.length;
+        if (state.customPrompts.length === 0) {
+          list.innerHTML = `<p class="text-xs text-rosegold/50 py-3 text-center">Abhi koi custom prompt nahi hai. Upar se add karo!</p>`;
+          return;
+        }
+        list.innerHTML = state.customPrompts.map((item, idx) => `
+          <div class="glass-card-subtle rounded-xl p-3 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-wine/55 text-rosegold">${item.type}</span>
+                <span class="text-[10px] text-softwhite/50 capitalize">${item.mode}</span>
+              </div>
+              <p class="text-xs text-softwhite/90 leading-relaxed">${escapeHtml(item.text)}</p>
+            </div>
+            <button type="button" data-delete-custom="${idx}" class="text-rosegold/50 hover:text-softwhite shrink-0 p-1" title="Delete">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-delete-custom]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-delete-custom'));
+            state.customPrompts.splice(idx, 1);
+            saveJSON(STORAGE_KEYS.CUSTOM, state.customPrompts);
+            state.queues = {};
+            renderCustomPromptsList();
+            renderModesGrid('modes-grid', selectModeSetup);
+            updateSetupSummary();
+          });
+        });
+        refreshIcons();
+      }
+
+      function renderHistoryModal() {
+        const content = document.getElementById('history-content');
+        const tHist = document.getElementById('tab-history');
+        const tFav = document.getElementById('tab-favorites');
+        if (!content) return;
+
+        const isFav = state.historyTab === 'favorites';
+        tHist.className = !isFav
+          ? 'px-4 py-1.5 rounded-full text-xs tracking-wider uppercase bg-wine/60 text-softwhite border border-rosegold/40'
+          : 'px-4 py-1.5 rounded-full text-xs tracking-wider uppercase bg-obsidian/50 text-rosegold/75 border border-rosegold/15';
+        tFav.className = isFav
+          ? 'px-4 py-1.5 rounded-full text-xs tracking-wider uppercase bg-wine/60 text-softwhite border border-rosegold/40'
+          : 'px-4 py-1.5 rounded-full text-xs tracking-wider uppercase bg-obsidian/50 text-rosegold/75 border border-rosegold/15';
+
+        if (!isFav) {
+          if (state.history.length === 0) {
+            content.innerHTML = `<p class="text-xs text-rosegold/55 py-8 text-center">Aaj khele gaye cards yahan dikhenge.</p>`;
+            return;
+          }
+          content.innerHTML = state.history.map(h => `
+            <div class="glass-card-subtle rounded-2xl p-4">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-medium text-softwhite">${escapeHtml(h.playerName)}</span>
+                  <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-wine/50 text-rosegold">${h.type}</span>
+                </div>
+                <span class="text-[10px] text-rosegold/60">${h.skipped ? 'Pass kiya' : 'Ho gaya'}</span>
+              </div>
+              <p class="font-serif text-lg text-softwhite/90 leading-snug">${escapeHtml(h.text)}</p>
+            </div>
+          `).join('');
+        } else {
+          if (state.favorites.length === 0) {
+            content.innerHTML = `<p class="text-xs text-rosegold/55 py-8 text-center">Kisi bhi card pe heart dabao aur yahan save karo.</p>`;
+            return;
+          }
+          content.innerHTML = state.favorites.map((f, idx) => `
+            <div class="glass-card-subtle rounded-2xl p-4 flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-crimson/45 text-softwhite">${f.type}</span>
+                  <span class="text-[10px] capitalize text-rosegold/70">${f.mode}</span>
+                </div>
+                <p class="font-serif text-lg text-softwhite/90 leading-snug">${escapeHtml(f.text)}</p>
+              </div>
+              <button type="button" data-remove-fav="${idx}" class="text-rosegold/50 hover:text-softwhite p-1" title="Remove favorite">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `).join('');
+          content.querySelectorAll('[data-remove-fav]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.favorites.splice(Number(btn.getAttribute('data-remove-fav')), 1);
+              saveJSON(STORAGE_KEYS.FAVORITES, state.favorites);
+              renderHistoryModal();
+              updateFavoriteButtonState();
+            });
+          });
+        }
+        refreshIcons();
+      }
+
+      function openRecap(broadcast = true) {
+        stopTimer();
+        if (broadcast) RoomSync.send({ type: 'open-recap' });
+        const totalTruths = state.players.reduce((s, p) => s + p.truths, 0);
+        const totalDares = state.players.reduce((s, p) => s + p.dares, 0);
+        const totalSkips = state.players.reduce((s, p) => s + p.skips, 0);
+
+        document.getElementById('recap-truths').textContent = totalTruths;
+        document.getElementById('recap-dares').textContent = totalDares;
+        document.getElementById('recap-skips').textContent = totalSkips;
+
+        const sorted = state.players.slice().sort((a, b) => (b.truths + b.dares) - (a.truths + a.dares));
+        const topScore = sorted[0] ? sorted[0].truths + sorted[0].dares : 0;
+        const mvpEl = document.getElementById('recap-mvp');
+        mvpEl.textContent = topScore > 0
+          ? `Aaj ki raat ka star raha ${sorted[0].name}!`
+          : 'Abhi shaant raat hai — jab mann ho shuru karo.';
+
+        const lb = document.getElementById('recap-leaderboard');
+        lb.innerHTML = sorted.map((p, idx) => `
+          <div class="glass-card-subtle rounded-2xl px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-rosegold/60 w-4">${idx + 1}.</span>
+              <span class="w-8 h-8 rounded-full border border-rosegold/30 bg-obsidian/70 flex items-center justify-center">
+                <i data-lucide="${p.avatar}" class="w-3.5 h-3.5 text-rosegold"></i>
+              </span>
+              <span class="text-sm text-softwhite font-medium">${escapeHtml(p.name)}</span>
+            </div>
+            <div class="text-xs text-rosegold/80 flex items-center gap-3">
+              <span>${p.truths}T</span>
+              <span>${p.dares}D</span>
+              <span class="text-softwhite font-medium">${p.truths + p.dares} pts</span>
+            </div>
+          </div>
+        `).join('');
+
+        openModal('modal-recap');
+      }
+
+      function toggleModeSelection(modeId) {
+        const exists = state.selectedModes.includes(modeId);
+        if (exists) {
+          if (state.selectedModes.length === 1) {
+            showToast('Kam se kam ek mood selected rehna chahiye');
+            return false;
+          }
+          state.selectedModes = state.selectedModes.filter(id => id !== modeId);
+        } else {
+          state.selectedModes = [...state.selectedModes, modeId];
+        }
+        return true;
+      }
+
+      function toggleAllModes(inGame = false) {
+        if (state.selectedModes.length === MODES.length) {
+          state.selectedModes = [MODES[0].id];
+        } else {
+          state.selectedModes = MODES.map(m => m.id);
+        }
+        if (inGame) {
+          renderModesGrid('modal-modes-grid', selectModeInGame);
+          updateGameHeader();
+          showToast(getSelectedModesSummary());
+        } else {
+          renderModesGrid('modes-grid', selectModeSetup);
+          updateSetupSummary();
+        }
+      }
+
+      function selectModeSetup(modeId) {
+        if (!toggleModeSelection(modeId)) return;
+        renderModesGrid('modes-grid', selectModeSetup);
+        updateSetupSummary();
+      }
+
+      function selectModeInGame(modeId) {
+        if (!toggleModeSelection(modeId)) return;
+        renderModesGrid('modal-modes-grid', selectModeInGame);
+        updateGameHeader();
+        showToast(getSelectedModesSummary());
+        RoomSync.send({ type: 'modes-changed', selectedModes: state.selectedModes });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[s]));
+      }
+
+      function escapeAttr(str) {
+        return String(str).replace(/"/g, '&quot;');
+      }
+
+      /* ---------------------------------------------------------
+         9B. ROOM CODE MULTIPLAYER (WebRTC PeerJS + Same-Browser BroadcastChannel)
+         --------------------------------------------------------- */
+      const RoomSync = (() => {
+        let peer = null;
+        let conn = null;
+        let bc = null;
+        const seenMsgIds = new Set();
+
+        function genCode() {
+          const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+          let code = '';
+          for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+          return `AD-${code}`;
+        }
+
+        function peerIdFor(code) {
+          return `after-dark-v1-${code.toUpperCase().replace(/[^A-Z0-9]/g, '')}`;
+        }
+
+        function updateUI(statusMsg) {
+          const idle = document.getElementById('room-actions-idle');
+          const active = document.getElementById('room-actions-active');
+          const status = document.getElementById('room-status-text');
+          const codeDisplay = document.getElementById('room-code-display');
+          const dot = document.getElementById('room-live-dot');
+          const gameBadge = document.getElementById('game-room-badge');
+          const gameCode = document.getElementById('game-room-code');
+
+          if (state.room.active) {
+            idle.classList.add('hidden');
+            active.classList.remove('hidden');
+            active.classList.add('flex');
+            codeDisplay.textContent = state.room.code;
+            dot.className = state.room.connected
+              ? 'w-2 h-2 rounded-full bg-emerald-400'
+              : 'w-2 h-2 rounded-full bg-rosegold animate-pulse';
+            if (gameBadge) {
+              gameBadge.classList.remove('hidden');
+              gameBadge.classList.add('inline-flex');
+              gameCode.textContent = state.room.code;
+            }
+          } else {
+            idle.classList.remove('hidden');
+            active.classList.add('hidden');
+            active.classList.remove('flex');
+            if (gameBadge) {
+              gameBadge.classList.add('hidden');
+              gameBadge.classList.remove('inline-flex');
+            }
+          }
+          if (status && statusMsg) status.textContent = statusMsg;
+        }
+
+        function send(payload) {
+          if (!state.room.active) return;
+          const msgId = `${state.room.role}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+          const msg = { ...payload, _id: msgId, _from: state.room.role, _code: state.room.code };
+          // Prefer WebRTC PeerJS when open to prevent duplicate delivery in same-browser tabs
+          if (conn && conn.open) {
+            try { conn.send(msg); return; } catch {}
+          }
+          if (bc) {
+            try { bc.postMessage(msg); } catch {}
+          }
+        }
+
+        function attachLocalChannel(code) {
+          if (!('BroadcastChannel' in window)) return;
+          if (bc) bc.close();
+          bc = new BroadcastChannel(`after_dark_${code}`);
+          bc.onmessage = (e) => {
+            const msg = e.data;
+            if (!msg || msg._from === state.room.role) return;
+            handleIncoming(msg);
+          };
+        }
+
+        function handleIncoming(msg) {
+          if (!msg || !msg.type) return;
+          if (msg._id) {
+            if (seenMsgIds.has(msg._id)) return;
+            seenMsgIds.add(msg._id);
+            if (seenMsgIds.size > 150) {
+              const first = seenMsgIds.values().next().value;
+              seenMsgIds.delete(first);
+            }
+          }
+
+          if (msg.type === 'hello') {
+            if (!state.room.connected) {
+              state.room.connected = true;
+              updateUI(`Partner connect ho gaya! (${state.room.code})`);
+              showToast('Partner room mein aa gaya!');
+            }
+            if (state.room.role === 'host') {
+              if (msg.guestName) state.players[1].name = msg.guestName;
+              if (msg.guestAvatar) state.players[1].avatar = msg.guestAvatar;
+              savePlayers();
+              renderPlayersSetup();
+              send({
+                type: 'sync-state',
+                players: state.players,
+                selectedModes: state.selectedModes,
+                currentPlayerIndex: state.currentPlayerIndex,
+                round: state.round
+              });
+            }
+            return;
+          }
+
+          if (msg.type === 'profile-update') {
+            if (typeof msg.index === 'number' && state.players[msg.index]) {
+              if (typeof msg.name === 'string') state.players[msg.index].name = msg.name;
+              if (typeof msg.avatar === 'string') state.players[msg.index].avatar = msg.avatar;
+              savePlayers();
+              renderPlayersSetup();
+              renderTurnStrip();
+              renderSpotlight();
+            }
+            return;
+          }
+
+          if (msg.type === 'sync-state') {
+            if (Array.isArray(msg.players)) state.players = msg.players;
+            if (Array.isArray(msg.selectedModes)) state.selectedModes = msg.selectedModes;
+            if (typeof msg.currentPlayerIndex === 'number') state.currentPlayerIndex = msg.currentPlayerIndex;
+            if (typeof msg.round === 'number') state.round = msg.round;
+            renderPlayersSetup();
+            renderModesGrid('modes-grid', selectModeSetup);
+            updateSetupSummary();
+            updateGameHeader();
+            renderTurnStrip();
+            renderSpotlight();
+            return;
+          }
+
+          if (msg.type === 'start-game') {
+            state.players = msg.players;
+            state.selectedModes = msg.selectedModes;
+            state.currentPlayerIndex = msg.currentPlayerIndex;
+            state.round = 1;
+            state.turnCountInRound = 0;
+            state.history = [];
+            state.currentCard = null;
+            updateGameHeader();
+            renderTurnStrip();
+            renderSpotlight();
+            showChoiceStage();
+            showScreen('screen-game');
+            showToast(`${state.players[state.currentPlayerIndex].name} ki pehli baari hai`);
+            return;
+          }
+
+          if (msg.type === 'reveal-card') {
+            showRevealedCardObj(msg.card);
+            return;
+          }
+
+          if (msg.type === 'complete-turn') {
+            applyTurnResult(msg.skipped, false);
+            return;
+          }
+
+          if (msg.type === 'set-turn') {
+            stopTimer();
+            state.currentPlayerIndex = msg.index;
+            state.currentCard = null;
+            renderTurnStrip();
+            renderSpotlight();
+            showChoiceStage();
+            showToast(`Ab ${state.players[state.currentPlayerIndex].name} ki baari`);
+            return;
+          }
+
+          if (msg.type === 'toggle-timer') {
+            toggleTimer(false);
+            return;
+          }
+
+          if (msg.type === 'modes-changed') {
+            state.selectedModes = msg.selectedModes;
+            renderModesGrid('modal-modes-grid', selectModeInGame);
+            renderModesGrid('modes-grid', selectModeSetup);
+            updateSetupSummary();
+            updateGameHeader();
+            showToast(getSelectedModesSummary());
+            return;
+          }
+
+          if (msg.type === 'open-recap') {
+            openRecap(false);
+            return;
+          }
+
+          if (msg.type === 'reaction') {
+            spawnReaction(msg.emoji);
+            return;
+          }
+
+          if (msg.type === 'leave') {
+            state.room.connected = false;
+            updateUI('Partner ne room chhod diya. Naya code banao ya akele khelo.');
+            showToast('Partner disconnect ho gaya');
+          }
+        }
+
+        function createRoom() {
+          leaveRoom(false);
+          const code = genCode();
+          state.room = { active: true, code, role: 'host', connected: false, transport: 'local' };
+          attachLocalChannel(code);
+          updateUI(`Code "${code}" apne partner ko bhejo — unke join karne ka wait ho raha hai...`);
+          showToast(`Room ${code} ban gaya`);
+
+          if (window.Peer) {
+            try {
+              peer = new Peer(peerIdFor(code));
+              peer.on('open', () => {
+                state.room.transport = 'peer';
+              });
+              peer.on('connection', (incoming) => {
+                conn = incoming;
+                conn.on('open', () => {
+                  state.room.connected = true;
+                  updateUI(`Partner connect ho gaya! (${code})`);
+                  showToast('Partner connect ho gaya!');
+                  send({
+                    type: 'sync-state',
+                    players: state.players,
+                    selectedModes: state.selectedModes,
+                    currentPlayerIndex: state.currentPlayerIndex,
+                    round: state.round
+                  });
+                });
+                conn.on('data', handleIncoming);
+                conn.on('close', () => {
+                  state.room.connected = false;
+                  updateUI(`Partner disconnect ho gaya. (${code})`);
+                });
+              });
+              peer.on('error', () => {
+                updateUI(`Same-browser code "${code}" ready hai (online signaling unavailable).`);
+              });
+            } catch {}
+          }
+        }
+
+        function joinRoom(rawCode) {
+          const clean = (rawCode || '').trim().toUpperCase();
+          if (!clean) {
+            showToast('Pehle valid Room Code daalo');
+            return;
+          }
+          const code = clean.startsWith('AD-') ? clean : `AD-${clean.replace(/^AD/, '')}`;
+          leaveRoom(false);
+          state.room = { active: true, code, role: 'guest', connected: false, transport: 'local' };
+          attachLocalChannel(code);
+          updateUI(`Room ${code} se connect ho rahe hain...`);
+
+          // Announce on same-browser channel immediately
+          send({
+            type: 'hello',
+            guestName: state.players[1]?.name || 'Player 2',
+            guestAvatar: state.players[1]?.avatar || 'moon'
+          });
+
+          if (window.Peer) {
+            try {
+              peer = new Peer();
+              peer.on('open', () => {
+                conn = peer.connect(peerIdFor(code), { reliable: true });
+                conn.on('open', () => {
+                  state.room.transport = 'peer';
+                  state.room.connected = true;
+                  updateUI(`Room ${code} se connect ho gaye!`);
+                  showToast(`Room ${code} joined!`);
+                  send({
+                    type: 'hello',
+                    guestName: state.players[1]?.name || 'Player 2',
+                    guestAvatar: state.players[1]?.avatar || 'moon'
+                  });
+                });
+                conn.on('data', handleIncoming);
+                conn.on('close', () => {
+                  state.room.connected = false;
+                  updateUI('Host se connection toot gaya.');
+                });
+              });
+              peer.on('error', () => {
+                if (!state.room.connected) {
+                  updateUI('Online room nahi mila. Check karo code sahi hai ya host online hai.');
+                }
+              });
+            } catch {}
+          }
+        }
+
+        function leaveRoom(notify = true) {
+          if (notify && state.room.active) send({ type: 'leave' });
+          if (conn) { try { conn.close(); } catch {} conn = null; }
+          if (peer) { try { peer.destroy(); } catch {} peer = null; }
+          if (bc) { try { bc.close(); } catch {} bc = null; }
+          state.room = { active: false, code: null, role: null, connected: false, transport: null };
+          updateUI('Same phone pe khel sakte ho, ya Room Code share karke alag-alag phones se connect ho jao.');
+        }
+
+        return { createRoom, joinRoom, leaveRoom, send };
+      })();
+
+      function spawnReaction(emoji) {
+        const layer = document.getElementById('reaction-layer');
+        if (!layer) return;
+        const el = document.createElement('div');
+        el.textContent = emoji;
+        el.style.cssText = `
+          position: absolute;
+          bottom: 80px;
+          left: ${30 + Math.random() * 40}%;
+          font-size: ${28 + Math.random() * 14}px;
+          filter: drop-shadow(0 6px 18px rgba(0,0,0,0.6));
+          pointer-events: none;
+        `;
+        layer.appendChild(el);
+        if (window.gsap) {
+          gsap.to(el, {
+            y: -(260 + Math.random() * 140),
+            x: (Math.random() - 0.5) * 80,
+            opacity: 0,
+            scale: 1.4,
+            duration: 1.8,
+            ease: 'power2.out',
+            onComplete: () => el.remove()
+          });
+        } else {
+          setTimeout(() => el.remove(), 1200);
+        }
+      }
+      function bindEvents() {
+        // Age Gate
+        document.getElementById('btn-age-confirm').addEventListener('click', () => {
+          localStorage.setItem(STORAGE_KEYS.AGE, 'true');
+          const hasInvite = new URLSearchParams(window.location.search).get('room');
+          if (hasInvite) {
+            renderPlayersSetup();
+            renderModesGrid('modes-grid', selectModeSetup);
+            updateSetupSummary();
+            showScreen('screen-setup');
+            showToast(`Invite code ${hasInvite.toUpperCase()} ready hai — Join dabao!`);
+          } else {
+            showScreen('screen-landing');
+          }
+        });
+        document.getElementById('btn-age-exit').addEventListener('click', () => {
+          showScreen('screen-exit');
+        });
+        document.getElementById('btn-exit-return').addEventListener('click', () => {
+          showScreen('screen-age');
+        });
+        document.getElementById('btn-reset-age').addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEYS.AGE);
+          showScreen('screen-age');
+        });
+
+        // Sound toggles
+        document.getElementById('btn-sound-global').addEventListener('click', AmbientAudio.toggle);
+        document.getElementById('btn-sound-setup').addEventListener('click', AmbientAudio.toggle);
+        document.getElementById('btn-sound-game').addEventListener('click', AmbientAudio.toggle);
+
+        // Landing
+        document.getElementById('btn-enter-night').addEventListener('click', () => {
+          renderPlayersSetup();
+          renderModesGrid('modes-grid', selectModeSetup);
+          updateSetupSummary();
+          showScreen('screen-setup');
+        });
+        document.getElementById('btn-open-rules-landing').addEventListener('click', () => openModal('modal-rules'));
+
+        // Setup
+        document.getElementById('btn-setup-back').addEventListener('click', () => showScreen('screen-landing'));
+        document.getElementById('btn-shuffle-players').addEventListener('click', () => {
+          state.players = [state.players[1], state.players[0]];
+          renderPlayersSetup();
+          showToast('Player order shuffle ho gaya');
+        });
+        document.getElementById('btn-open-custom-setup').addEventListener('click', () => {
+          renderCustomPromptsList();
+          openModal('modal-custom');
+        });
+        document.getElementById('btn-start-game').addEventListener('click', startGame);
+
+        // Game Arena
+        document.getElementById('btn-choose-truth').addEventListener('click', () => {
+          if (guardMyTurn()) revealCard('truth');
+        });
+        document.getElementById('btn-choose-dare').addEventListener('click', () => {
+          if (guardMyTurn()) revealCard('dare');
+        });
+        document.getElementById('btn-choose-random').addEventListener('click', () => {
+          if (guardMyTurn()) revealCard(Math.random() < 0.5 ? 'truth' : 'dare');
+        });
+        document.getElementById('btn-spin-player').addEventListener('click', spinRandomPlayer);
+
+        document.getElementById('btn-card-done').addEventListener('click', () => {
+          if (guardMyTurn()) completeTurn(false);
+        });
+        document.getElementById('btn-card-skip').addEventListener('click', () => {
+          if (guardMyTurn()) completeTurn(true);
+        });
+        document.getElementById('btn-card-redraw').addEventListener('click', () => {
+          if (guardMyTurn() && state.currentCard) revealCard(state.currentCard.type);
+        });
+        document.getElementById('btn-favorite-card').addEventListener('click', toggleFavoriteCurrent);
+        document.getElementById('btn-toggle-timer').addEventListener('click', () => toggleTimer(true));
+        document.getElementById('btn-end-night').addEventListener('click', () => openRecap(true));
+
+        // Room Code bindings
+        document.getElementById('btn-create-room').addEventListener('click', RoomSync.createRoom);
+        document.getElementById('btn-join-room').addEventListener('click', () => {
+          RoomSync.joinRoom(document.getElementById('input-join-code').value);
+        });
+        document.getElementById('input-join-code').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') RoomSync.joinRoom(e.target.value);
+        });
+        document.getElementById('btn-copy-code').addEventListener('click', () => {
+          if (!state.room.code) return;
+          navigator.clipboard?.writeText(state.room.code).then(
+            () => showToast(`Code ${state.room.code} copy ho gaya`),
+            () => showToast(`Code: ${state.room.code}`)
+          );
+        });
+        document.getElementById('btn-copy-link').addEventListener('click', () => {
+          if (!state.room.code) return;
+          const url = new URL(window.location.href);
+          url.searchParams.set('room', state.room.code);
+          navigator.clipboard?.writeText(url.toString()).then(
+            () => showToast('Invite link copy ho gaya!'),
+            () => showToast(`Link ready: ?room=${state.room.code}`)
+          );
+        });
+        document.getElementById('btn-leave-room').addEventListener('click', () => RoomSync.leaveRoom(true));
+
+        // Reaction emojis
+        document.querySelectorAll('[data-reaction]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            triggerHaptic(14);
+            const emoji = btn.getAttribute('data-reaction');
+            spawnReaction(emoji);
+            RoomSync.send({ type: 'reaction', emoji });
+          });
+        });
+
+        document.getElementById('btn-toggle-all-modes').addEventListener('click', () => toggleAllModes(false));
+        document.getElementById('btn-modal-toggle-all-modes').addEventListener('click', () => toggleAllModes(true));
+        document.getElementById('btn-game-mode-switch').addEventListener('click', () => {
+          renderModesGrid('modal-modes-grid', selectModeInGame);
+          openModal('modal-modes');
+        });
+        document.getElementById('btn-open-custom-game').addEventListener('click', () => {
+          document.getElementById('custom-mode').value = state.selectedModes[0] || 'romantic';
+          renderCustomPromptsList();
+          openModal('modal-custom');
+        });
+        document.getElementById('btn-open-history').addEventListener('click', () => {
+          renderHistoryModal();
+          openModal('modal-history');
+        });
+        document.getElementById('tab-history').addEventListener('click', () => {
+          state.historyTab = 'recent';
+          renderHistoryModal();
+        });
+        document.getElementById('tab-favorites').addEventListener('click', () => {
+          state.historyTab = 'favorites';
+          renderHistoryModal();
+        });
+
+        // Recap
+        document.getElementById('btn-recap-replay').addEventListener('click', () => {
+          closeModal('modal-recap');
+          startGame();
+        });
+        document.getElementById('btn-recap-setup').addEventListener('click', () => {
+          closeModal('modal-recap');
+          renderPlayersSetup();
+          renderModesGrid('modes-grid', selectModeSetup);
+          updateSetupSummary();
+          showScreen('screen-setup');
+        });
+
+        // Custom prompt form
+        document.getElementById('custom-prompt-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const mode = document.getElementById('custom-mode').value;
+          const type = document.getElementById('custom-type').value;
+          const textInput = document.getElementById('custom-text');
+          const text = textInput.value.trim();
+          if (!text) return;
+          state.customPrompts.unshift({ mode, type, text });
+          saveJSON(STORAGE_KEYS.CUSTOM, state.customPrompts);
+          state.queues = {};
+          textInput.value = '';
+          renderCustomPromptsList();
+          renderModesGrid('modes-grid', selectModeSetup);
+          updateSetupSummary();
+          showToast(`Custom ${type} add ho gaya`);
+        });
+
+        // Generic modal close
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) backdrop.classList.remove('open');
+          });
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeAllModals();
+            return;
+          }
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+          if (!document.getElementById('screen-game').classList.contains('active')) return;
+          if (document.querySelector('.modal-backdrop.open')) return;
+
+          const k = e.key.toLowerCase();
+          if (!state.currentCard) {
+            if (k === 't' && guardMyTurn()) revealCard('truth');
+            else if (k === 'd' && guardMyTurn()) revealCard('dare');
+            else if (k === 'r' && guardMyTurn()) revealCard(Math.random() < 0.5 ? 'truth' : 'dare');
+          } else {
+            if (k === ' ' || k === 'enter') {
+              e.preventDefault();
+              if (guardMyTurn()) completeTurn(false);
+            } else if (k === 's') {
+              if (guardMyTurn()) completeTurn(true);
+            } else if (k === 'r') {
+              if (guardMyTurn()) revealCard(state.currentCard.type);
+            }
+          }
+        });
+      }
+
+      function init() {
+        initParticles();
+        initCursorGlow();
+        bindEvents();
+
+        // Auto-fill & jump to setup if opened via ?room=CODE invite link
+        const params = new URLSearchParams(window.location.search);
+        const inviteCode = params.get('room');
+        if (inviteCode) {
+          const input = document.getElementById('input-join-code');
+          if (input) input.value = inviteCode.toUpperCase();
+        }
+
+        const verified = localStorage.getItem(STORAGE_KEYS.AGE) === 'true';
+        if (verified && inviteCode) {
+          renderPlayersSetup();
+          renderModesGrid('modes-grid', selectModeSetup);
+          updateSetupSummary();
+          showScreen('screen-setup');
+          showToast(`Invite code ${inviteCode.toUpperCase()} ready hai — Join dabao!`);
+        } else {
+          showScreen(verified ? 'screen-landing' : 'screen-age');
+        }
+        refreshIcons();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
